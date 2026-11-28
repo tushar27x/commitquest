@@ -27,7 +27,7 @@ npm run build
 | `lib/auth.ts` | JWT in localStorage (guarded), expiry check, `#token=` reader |
 | `lib/queries.ts` | `useInsights`, `useHero`, `useHeroEvents`, `usePreferences`, `useSync`, `useChangeClass`, `useSavePreferences`; `sendBrowserZone` after login |
 | `lib/mock.ts` | Mock mode; `PENDING_ENDPOINTS` lists calls the mock serves even with a backend (empty since B6) |
-| `public/fixtures/` | Owned by the integration lane: a copy of `docs/api/fixtures/` |
+| `public/fixtures/` | A copy of `docs/api/fixtures/`, changed together with the contract |
 
 ## Mock mode
 

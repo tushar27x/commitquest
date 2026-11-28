@@ -4,6 +4,20 @@ CommitQuest: a Spring Boot + Spring AI backend plus a Next.js web UI in `web/`. 
 Renamed from "Insight Hub" to "CommitQuest" on 2026-11-11 (display name only: the Java package `insightshub`, config prefix `insightshub.*`, JWT issuer, repo, image and domains are unchanged).
 v1 reference (Python/FastAPI): `~/dev/insight_hub/server`.
 
+## Development workflow (spec-driven, since 2026-11-28)
+
+One developer, one AI assistant, no parallel agents and no orchestrator. The earlier B/U/I step plan and its three agent lanes (backend, UI, integration) are retired; the step names in the index below (B1–B11, U1–U13, I0–I7) are history.
+
+Every change goes through five stages. Full rules, templates and the "does it need a spec" table: [`docs/specs/README.md`](docs/specs/README.md).
+
+1. **Spec** (`docs/specs/NNN-name/spec.md`): what and why, behaviour, acceptance criteria, out of scope, open questions. No code.
+2. **Plan** (`plan.md`): how: files and layers touched, schema and contract diffs, alternatives rejected, risks, which test covers which criterion.
+3. **Tasks** (`tasks.md`): small tasks, one commit each, each with its files, a check command and the criterion it covers.
+4. **Approval:** the developer reads the three documents and says yes. **No feature code is written before that.** If the work shows the spec or plan is wrong, stop, fix the document, get it re-approved.
+5. **Implement and PR:** on branch `spec/NNN-name` from fresh `main`, one task at a time (tests first for pure logic, run the check, tick the box, commit), then one PR per spec that links the documents and lists each criterion with its evidence. The developer reviews and merges; the assistant never merges.
+
+Typos, copy edits, dependency bumps and obvious one-line fixes need no spec: say so in the PR. Claude Code slash commands: `/spec <idea>` drafts the three documents and stops; `/implement` runs an approved spec (`.claude/commands/`).
+
 ## Project index
 
 _Last indexed: 2026-10-14, after Phase 8 (commit `a51a427`). Updated 2026-10-16 for the hero-pet plan (I0), I2, B3 (Phase 10) and B4 (`23ed3e2`); 2026-10-19 for B5 (`df24904`); 2026-10-29 for I5; 2026-11-01 for B7 (#35); 2026-11-03 for B8 (#42) and U7 (#43); 2026-11-04 for B9 (#45), U8–U10 (#47–#49); 2026-11-09 for U11, I7, B10 and U12: the Arena is back in the web app and in the e2e suites; 2026-11-09 for B11 and U13: the private-repos lock, the resync and the warning screen._
@@ -35,6 +49,7 @@ Shapes in `docs/api/contract.md`.
 |---|---|
 | `src/`, `pom.xml` | The Spring Boot backend (layout below) |
 | `web/` | The Next.js web UI (from U1). `web/lib/api/types.ts` and `web/public/fixtures/` mirror the backend contract in `docs/api/` |
+| `docs/specs/` | The spec-driven workflow: `README.md` (rules), `_template/`, and one `NNN-name/` folder per change with `spec.md`, `plan.md`, `tasks.md` |
 | `docs/api/` | `contract.md` (backend ⇄ web API) and `fixtures/*.json` (insights, hero, hero-events, preferences, hero-variants) |
 | `docs/design/` | `README.md` (index), `art/` (hi-res PNG sprite sheets, mood sheets, backdrops, UI sheets; since 2026-11-02), `source/*.dc.html` + `canvas.json` (hi-res board markup, reference only), `tokens.json`, `png/` (renders of the old canvases: layout only), `sprites.json` (16×16 grids, superseded by `art/` in U7) |
 | `docs/deploy.md`, `docs/deploy/`, `Dockerfile` | Production (2026-11-04): web on Vercel; the backend as a Docker image (root `Dockerfile` + `.dockerignore`: layered jar on `eclipse-temurin:21-jre`, non-root, JVM flags for 1 GB, `prod` profile) pushed to Docker Hub by CI, pulled by an EC2 t3.micro in `ap-south-1`. `docs/deploy/`: `compose.yaml` (backend + Caddy), `Caddyfile`, `deploy.sh` (pull, restart, health check, roll back to `:previous`), `deploy.env.example`; Neon + Upstash as now |
@@ -107,7 +122,7 @@ Shapes in `docs/api/contract.md`.
 
 ### Conventions
 
-- One PR per step (B1–B9, U1–U10, I0–I6), each reviewed and merged before the next.
+- Spec-driven: every change is a spec, plan and tasks in `docs/specs/NNN-name/`, approved by the developer before any code, then one PR per spec (see "Development workflow").
 - No AI-agent attribution in commits or PR descriptions (no co-author lines, no "generated with" footers).
 - Known issues are numbered (B1–B42) and referenced in commit messages and PR descriptions.
 - No key- or token-shaped literals in code or tests, even fake ones: build test keys at runtime (B31).

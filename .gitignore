@@ -57,13 +57,8 @@ Thumbs.db
 ### Internal workflow docs (kept on disk / in agent worktrees, not published) ###
 /PROGRESS.md
 /BUGS.md
-/docs/agents/WORKFLOW.md
-/docs/agents/HANDOFF.md
 /docs/v2-hero-plan.md
 /CLAUDE.md
 /skills-lock.json
-/.claude/agents/backend-engineer.md
-/.claude/agents/ui-engineer.md
-/.claude/agents/integration-qa.md
 /.claude/skills/neon/
 /.claude/skills/neon-postgres/
