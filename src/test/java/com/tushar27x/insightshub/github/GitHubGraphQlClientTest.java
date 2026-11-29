@@ -1,5 +1,6 @@
 package com.tushar27x.insightshub.github;
 
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.github.model.GitHubUser;
 import com.tushar27x.insightshub.github.model.GitHubUser.Repository;
 import com.tushar27x.insightshub.github.model.UserInsightsData;
@@ -48,6 +49,7 @@ class GitHubGraphQlClientTest {
         client = new GitHubGraphQlClient(restClient,
                 new ClassPathResource("graphql/user-insights.graphql"),
                 new ClassPathResource("graphql/branch-activity.graphql"),
+            new ClassPathResource("graphql/day-contributions.graphql"),
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -302,6 +304,46 @@ class GitHubGraphQlClientTest {
 
         assertThatThrownBy(() -> client.countBranchCommits("t", "U_octocat", SINCE, SINCE))
                 .isInstanceOf(IllegalArgumentException.class);
+        github.verify();
+    }
+
+    @Test
+    void countKindsReadsTheFourCounters() {
+        github.expect(requestTo(GRAPHQL_URL))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer test-token"))
+                .andExpect(jsonPath("$.query", containsString("contributionsCollection(from: $from, to: $to)")))
+                .andExpect(jsonPath("$.variables.from").value("2026-10-15T00:00:00Z"))
+                .andExpect(jsonPath("$.variables.to").value("2026-10-15T23:59:59Z"))
+                .andRespond(withSuccess("""
+                        { "data": { "rateLimit": {"cost": 1, "remaining": 4990, "resetAt": "2026-10-15T13:00:00Z"},
+                          "viewer": { "contributionsCollection": { "totalCommitContributions": 1,
+                            "totalPullRequestContributions": 0, "totalPullRequestReviewContributions": 1,
+                            "totalIssueContributions": 0 } } } }
+                        """, MediaType.APPLICATION_JSON));
+
+        ContributionKinds kinds = client.countKinds("test-token", SINCE, UNTIL);
+
+        assertThat(kinds).isEqualTo(new ContributionKinds(1, 0, 1, 0));
+        assertThat(kinds.variety()).isEqualTo(2);
+        github.verify();
+    }
+
+    @Test
+    void countKindsGraphQlErrorsBecomeApiException() {
+        github.expect(requestTo(GRAPHQL_URL)).andRespond(withSuccess("""
+                { "data": null, "errors": [ { "type": "NOT_FOUND", "message": "Could not resolve" } ] }
+                """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.countKinds("test-token", SINCE, UNTIL))
+                .isExactlyInstanceOf(GitHubApiException.class)
+                .hasMessageContaining("contribution kinds");
+    }
+
+    @Test
+    void countKindsRejectsAnEmptyWindowWithoutCallingGitHub() {
+        github.expect(never(), requestTo(GRAPHQL_URL));
+
+        assertThatThrownBy(() -> client.countKinds("t", SINCE, SINCE)).isInstanceOf(IllegalArgumentException.class);
         github.verify();
     }
 }

@@ -25,6 +25,7 @@ class GitHubGraphQlClientLiveTest {
             new GitHubClientConfig().gitHubRestClient(RestClient.builder()),
             new ClassPathResource("graphql/user-insights.graphql"),
             new ClassPathResource("graphql/branch-activity.graphql"),
+            new ClassPathResource("graphql/day-contributions.graphql"),
             Clock.systemUTC());
 
     @Test

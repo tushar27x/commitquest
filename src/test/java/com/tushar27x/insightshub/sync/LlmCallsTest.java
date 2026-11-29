@@ -81,7 +81,7 @@ class LlmCallsTest {
         AiInsightsService ai = new AiInsightsService(new AiReviewer(FakeChatModel.chain(model)), executor, aiProperties);
         return new SyncService(usersRepository, cipher, gitHub, engine, ai, writer, mock(ActivityWriter.class),
                 branchScanner, JsonMapper.builder().build(), Clock.fixed(NOW, ZoneOffset.UTC),
-                new SyncProperties(Duration.ofMinutes(10), 4, 2), rateLimiter,
+                new SyncProperties(Duration.ofMinutes(10), 4, 2, 2), rateLimiter,
                 new RateLimitProperties(true, Map.of(RateLimitProperties.SYNC_GLOBAL, GLOBAL)), mock(HeroService.class),
                 aiProperties);
     }

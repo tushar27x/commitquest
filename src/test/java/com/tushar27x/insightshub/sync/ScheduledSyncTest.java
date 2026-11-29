@@ -68,7 +68,7 @@ class ScheduledSyncTest {
     }
 
     private ScheduledSync job(SyncService service, int concurrency) {
-        return new ScheduledSync(usersRepository, service, new SyncProperties(Duration.ofMinutes(10), concurrency, 2));
+        return new ScheduledSync(usersRepository, service, new SyncProperties(Duration.ofMinutes(10), concurrency, 2, 2));
     }
 
     @Test
@@ -197,7 +197,7 @@ class ScheduledSyncTest {
                 }
             };
             service = new SyncService(usersRepository, cipher, gitHub, engine, ai, writer, activityWriter,
-                    branchScanner, JsonMapper.builder().build(), ticking, new SyncProperties(Duration.ofMinutes(10), 4, 2),
+                    branchScanner, JsonMapper.builder().build(), ticking, new SyncProperties(Duration.ofMinutes(10), 4, 2, 2),
                     rateLimiter, new RateLimitProperties(true, Map.of()), heroService,
                     new AiProperties(null, null, Duration.ofSeconds(90), null,
                             new AiProperties.Regenerate(5, 0.10, Duration.ofDays(7), llmConcurrency)));

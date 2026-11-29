@@ -34,7 +34,7 @@ class BranchScannerTest {
 
     private final GitHubGraphQlClient gitHub = mock(GitHubGraphQlClient.class);
     private final BranchScanner scanner = new BranchScanner(gitHub, Clock.fixed(NOW, ZoneOffset.UTC),
-            new SyncProperties(Duration.ofMinutes(10), 4, 2));
+            new SyncProperties(Duration.ofMinutes(10), 4, 2, 2));
 
     // datesToScan: the pure part
 

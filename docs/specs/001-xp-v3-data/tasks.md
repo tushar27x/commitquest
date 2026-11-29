@@ -33,7 +33,7 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## T5 · Per-kind counts: GraphQL, storage, scanner (tests first)
 
-- [ ] **Goal:** `day-contributions.graphql`, `GitHubGraphQlClient.countKinds`, `upsertKindCounts` and reading the kinds in `findCounts`, `KindScanner`, `kind-days` property.
+- [x] **Goal:** `day-contributions.graphql`, `GitHubGraphQlClient.countKinds`, `upsertKindCounts` and reading the kinds in `findCounts`, `KindScanner`, `kind-days` property.
 - **Files:** `graphql/day-contributions.graphql`, `github/GitHubGraphQlClient.java`, `github/model/*`, `repository/DailyContributionsRepository.java`, `sync/KindScanner.java`, `sync/SyncProperties.java`, `application.yml`, their tests
 - **Check:** `./mvnw -q test -Dtest='GitHubGraphQlClientTest,KindScannerTest,DailyContributionsRepositoryTest'` then `./mvnw -q verify -Dit.test=DailyContributionsRepositoryIT -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC4
