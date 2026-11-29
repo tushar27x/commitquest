@@ -93,6 +93,7 @@ public class HeroQueryService {
 
         return Optional.of(new HeroResponse(
                 state.level(),
+                state.peakLevel(),
                 state.xp(),
                 HeroRules.xpForNext(state.level()),
                 state.lives(),

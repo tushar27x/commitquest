@@ -18,6 +18,8 @@ import java.util.List;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record HeroResponse(
         int level,
+        @Schema(description = "The highest level ever reached; gear follows it, so a level-down never strips items. Never below level")
+        int peakLevel,
         int xp,
         int xpForNext,
         int lives,

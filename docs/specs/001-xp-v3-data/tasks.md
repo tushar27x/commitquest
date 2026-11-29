@@ -19,7 +19,7 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## T3 · Peak level and version in storage and `GET /hero`
 
-- [ ] **Goal:** `HeroRepository` reads and writes `peak_level` and compare-and-sets on `version`; `HeroResponse` returns `peak_level`.
+- [x] **Goal:** `HeroRepository` reads and writes `peak_level`; `HeroResponse` returns `peak_level`. (The `version` compare-and-set moves to T7, where the award race exists; T1 already raises `version` on every state update. The `peak_level` fixture entries are done here because `HeroApiTest` compares strictly with them; T4 does the contract text, the web copies and the types.)
 - **Files:** `repository/HeroRepository.java`, `user/HeroResponse.java`, `user/HeroQueryService.java`, `HeroRepositoryIT`, `HeroApiTest`, `HeroQueryServiceTest`
 - **Check:** `./mvnw -q test -Dtest='HeroApiTest,HeroQueryServiceTest'` then `./mvnw -q verify -Dit.test=HeroRepositoryIT -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC1, AC2, AC3
@@ -47,7 +47,7 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## T7 · Awards: pure rules and the writer (tests first)
 
-- [ ] **Goal:** `XpAwards.due`, `XP_BONUS` event with `ref`, `XpAwardsRepository`, `HeroWriter.award` in one transaction with the version compare-and-set.
+- [ ] **Goal:** the `version` compare-and-set on `updateState` and the award update; `XpAwards.due`, `XP_BONUS` event with `ref`, `XpAwardsRepository`, `HeroWriter.award` in one transaction with the version compare-and-set.
 - **Files:** `hero/XpAwards.java`, `hero/HeroEvent*.java`, `repository/XpAwardsRepository.java`, `repository/HeroRepository.java` (event `ref`), `hero/HeroWriter.java`, `XpAwardsTest`, `it/HeroAwardIT.java`
 - **Check:** `./mvnw -q test -Dtest=XpAwardsTest` then `./mvnw -q verify -Dit.test='HeroAwardIT,HeroRepositoryIT' -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC6, AC7, AC8

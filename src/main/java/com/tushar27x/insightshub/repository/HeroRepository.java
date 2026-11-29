@@ -29,7 +29,7 @@ public class HeroRepository {
     };
 
     private static final String FIND_STATE = """
-            SELECT level, xp, lives, streak, last_evaluated_on FROM %s.hero_state WHERE user_id = ?
+            SELECT level, peak_level, xp, lives, streak, last_evaluated_on FROM %s.hero_state WHERE user_id = ?
             """;
     private static final String INSERT_STATE = """
             INSERT INTO %s.hero_state (user_id, level, peak_level, xp, lives, streak, last_evaluated_on, updated_at)
@@ -100,20 +100,20 @@ public class HeroRepository {
     }
 
     public Optional<HeroState> findState(long userId) {
-        return jdbc.query(findStateSql, (rs, row) -> new HeroState(rs.getInt("level"), rs.getInt("xp"),
+        return jdbc.query(findStateSql, (rs, row) -> new HeroState(rs.getInt("level"), rs.getInt("peak_level"), rs.getInt("xp"),
                 rs.getInt("lives"), rs.getInt("streak"), rs.getObject("last_evaluated_on", LocalDate.class)), userId)
                 .stream().findFirst();
     }
 
     /** @return false if the user already had a hero (nothing changed) */
     public boolean insertState(long userId, HeroState state, Instant now) {
-        return jdbc.update(insertStateSql, userId, state.level(), state.level(), state.xp(), state.lives(), state.streak(),
+        return jdbc.update(insertStateSql, userId, state.level(), state.peakLevel(), state.xp(), state.lives(), state.streak(),
                 state.lastEvaluatedOn(), utc(now)) == 1;
     }
 
     /** @return false if {@code last_evaluated_on} is no longer {@code expectedLastEvaluatedOn} (another run won) */
     public boolean updateState(long userId, HeroState state, LocalDate expectedLastEvaluatedOn, Instant now) {
-        return jdbc.update(updateStateSql, state.level(), state.level(), state.xp(), state.lives(), state.streak(),
+        return jdbc.update(updateStateSql, state.level(), state.peakLevel(), state.xp(), state.lives(), state.streak(),
                 state.lastEvaluatedOn(), utc(now), userId, expectedLastEvaluatedOn) == 1;
     }
 

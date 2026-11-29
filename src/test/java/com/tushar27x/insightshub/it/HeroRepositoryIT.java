@@ -47,6 +47,25 @@ class HeroRepositoryIT {
     }
 
     @Test
+    void thePeakIsStoredAndNeverLowered() {
+        LocalDate day = LocalDate.of(2026, 10, 15);
+        heroes.insertState(USER, new HeroState(9, 9, 20, 3, 4, day), Instant.now());
+        assertThat(heroes.findState(USER)).hasValueSatisfying(s -> assertThat(s.peakLevel()).isEqualTo(9));
+
+        // a level-down: the new state carries the old peak
+        assertThat(heroes.updateState(USER, new HeroState(8, 9, 0, 3, 0, day.plusDays(1)), day, Instant.now())).isTrue();
+        assertThat(heroes.findState(USER)).hasValueSatisfying(s -> {
+            assertThat(s.level()).isEqualTo(8);
+            assertThat(s.peakLevel()).isEqualTo(9);
+        });
+
+        // even a write that carries a lower peak (a stale caller) can't lower the stored one
+        assertThat(heroes.updateState(USER, new HeroState(8, 8, 10, 3, 1, day.plusDays(2)), day.plusDays(1), Instant.now()))
+                .isTrue();
+        assertThat(heroes.findState(USER)).hasValueSatisfying(s -> assertThat(s.peakLevel()).isEqualTo(9));
+    }
+
+    @Test
     void seedOnceThenCatchUpWritesEachDayOnce() {
         LocalDate today = LocalDate.now(ZoneOffset.UTC); // the user's zone is the default, UTC
         jdbc.update("INSERT INTO v2.daily_contributions (user_id, date, calendar_count) VALUES (?, ?, 3)",

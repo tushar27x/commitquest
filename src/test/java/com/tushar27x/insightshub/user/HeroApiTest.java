@@ -124,7 +124,7 @@ class HeroApiTest {
     void cooldownVariantKeepsCanSwitchAtAsAnInstant() throws Exception {
         String fixture = Fixtures.read("hero.json");
         HeroResponse hero = jsonMapper.readValue(fixture, HeroResponse.class);
-        HeroResponse cooldown = new HeroResponse(hero.level(), hero.xp(), hero.xpForNext(), hero.lives(), hero.maxLives(),
+        HeroResponse cooldown = new HeroResponse(hero.level(), hero.peakLevel(), hero.xp(), hero.xpForNext(), hero.lives(), hero.maxLives(),
                 hero.streak(), hero.streakForNextLife(), hero.mood(), hero.baseMood(), hero.tier(), hero.today(),
                 hero.week(), hero.timezone(), hero.restDays(),
                 new HeroResponse.HeroClass(com.tushar27x.insightshub.entity.Archetype.ROGUE,
