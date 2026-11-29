@@ -12,7 +12,7 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## T2 · Peak level in the rules (tests first)
 
-- [ ] **Goal:** `HeroState.peakLevel`, `evaluateDay` and `seed` keep it, new pure `HeroRules.addXp` with the multi-level loop.
+- [x] **Goal:** `HeroState.peakLevel`, `evaluateDay` and `seed` keep it, new pure `HeroRules.addXp` with the multi-level loop.
 - **Files:** `hero/HeroState.java`, `hero/HeroRules.java`, `HeroRulesTest`, and the tests that build a `HeroState`
 - **Check:** `./mvnw -q test -Dtest='HeroRulesTest,DueDaysTest,HeroViewTest'`
 - **Covers:** AC1, AC2, AC5

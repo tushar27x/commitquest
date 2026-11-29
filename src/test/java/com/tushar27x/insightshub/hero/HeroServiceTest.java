@@ -138,7 +138,7 @@ class HeroServiceTest {
         assertThat(serviceAt("2026-10-16T09:00:00Z").evaluate(ID)).isEqualTo(3);
 
         // Oct 13: +10 XP → level 3 (100 XP), streak 6 = 2 × 3 → +1 heart. Oct 14: lose it. Oct 15: last heart → level 2
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 0, 3, 0, OCT_15));
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 3, 0, 3, 0, OCT_15));
         assertThat(heroes.eventsOf(ID)).extracting(HeroEvent::type, HeroEvent::onDate).containsExactly(
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, OCT_13),
                 org.assertj.core.groups.Tuple.tuple(LIFE_GAINED, OCT_13),
