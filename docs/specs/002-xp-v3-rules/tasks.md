@@ -5,7 +5,7 @@ Branch `spec/002-xp-v3-rules`; the three documents are the first commit.
 
 ## T1 · Migration V12
 
-- [ ] **Goal:** the Progress columns, `hero_days.parts`, the XP rescale, the counters rebuilt from `hero_days`, and the new XP CHECK.
+- [x] **Goal:** the Progress columns, `hero_days.parts`, the XP rescale, the counters rebuilt from `hero_days`, and the new XP CHECK.
 - **Files:** `src/main/resources/db/migration/V12__xp_v3_rules.sql`, `src/test/java/com/tushar27x/insightshub/it/HeroSchemaIT.java`, `src/test/java/com/tushar27x/insightshub/it/HeroMigrationIT.java`
 - **Check:** `./mvnw -q verify -Dit.test='HeroSchemaIT,HeroMigrationIT' -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC8
