@@ -5,7 +5,7 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## T1 · Migration V11
 
-- [ ] **Goal:** the schema for peak level, version, kind counts, the ledger and the event key, with existing heroes backfilled.
+- [x] **Goal:** the schema for peak level, version, kind counts, the ledger and the event key, with existing heroes backfilled.
 - **Files:** `src/main/resources/db/migration/V11__xp_v3_data.sql`, `src/test/java/com/tushar27x/insightshub/it/HeroSchemaIT.java`
 - **Check:** `./mvnw -q verify -Dit.test=HeroSchemaIT -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC2, AC8, AC10

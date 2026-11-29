@@ -32,19 +32,19 @@ public class HeroRepository {
             SELECT level, xp, lives, streak, last_evaluated_on FROM %s.hero_state WHERE user_id = ?
             """;
     private static final String INSERT_STATE = """
-            INSERT INTO %s.hero_state (user_id, level, xp, lives, streak, last_evaluated_on, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO %s.hero_state (user_id, level, peak_level, xp, lives, streak, last_evaluated_on, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (user_id) DO NOTHING
             """;
     /** Compare-and-set on {@code last_evaluated_on}: only the run that read the old state can move it. */
     private static final String UPDATE_STATE = """
-            UPDATE %s.hero_state SET level = ?, xp = ?, lives = ?, streak = ?, last_evaluated_on = ?, updated_at = ?
+            UPDATE %s.hero_state SET level = ?, peak_level = GREATEST(peak_level, ?), version = version + 1, xp = ?, lives = ?, streak = ?, last_evaluated_on = ?, updated_at = ?
             WHERE user_id = ? AND last_evaluated_on = ?
             """;
     private static final String INSERT_EVENT = """
             INSERT INTO %s.hero_events (user_id, type, on_date, details)
             VALUES (?, ?, ?, CAST(? AS jsonb))
-            ON CONFLICT (user_id, type, on_date) DO NOTHING
+            ON CONFLICT (user_id, type, on_date, ref) DO NOTHING
             """;
     private static final String INSERT_DAY = """
             INSERT INTO %s.hero_days (user_id, on_date, xp_gained, streak)
@@ -107,13 +107,13 @@ public class HeroRepository {
 
     /** @return false if the user already had a hero (nothing changed) */
     public boolean insertState(long userId, HeroState state, Instant now) {
-        return jdbc.update(insertStateSql, userId, state.level(), state.xp(), state.lives(), state.streak(),
+        return jdbc.update(insertStateSql, userId, state.level(), state.level(), state.xp(), state.lives(), state.streak(),
                 state.lastEvaluatedOn(), utc(now)) == 1;
     }
 
     /** @return false if {@code last_evaluated_on} is no longer {@code expectedLastEvaluatedOn} (another run won) */
     public boolean updateState(long userId, HeroState state, LocalDate expectedLastEvaluatedOn, Instant now) {
-        return jdbc.update(updateStateSql, state.level(), state.xp(), state.lives(), state.streak(),
+        return jdbc.update(updateStateSql, state.level(), state.level(), state.xp(), state.lives(), state.streak(),
                 state.lastEvaluatedOn(), utc(now), userId, expectedLastEvaluatedOn) == 1;
     }
 

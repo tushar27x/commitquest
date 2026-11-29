@@ -41,7 +41,7 @@ class HeroRepositoryTest {
     @Test
     void writesNeverAddARowTwice() {
         assertThat(repository.insertStateSql).contains("ON CONFLICT (user_id) DO NOTHING");
-        assertThat(repository.insertEventSql).contains("ON CONFLICT (user_id, type, on_date) DO NOTHING");
+        assertThat(repository.insertEventSql).contains("ON CONFLICT (user_id, type, on_date, ref) DO NOTHING");
         assertThat(repository.insertDaySql).contains("ON CONFLICT (user_id, on_date) DO NOTHING");
     }
 
