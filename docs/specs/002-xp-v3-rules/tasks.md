@@ -19,7 +19,7 @@ Branch `spec/002-xp-v3-rules`; the three documents are the first commit.
 
 ## T3 · Progress in the state and storage
 
-- [ ] **Goal:** `HeroState.Progress` with the old constructors kept; `HeroRepository` reads and writes the columns; `SettledDay` carries `parts`.
+- [x] **Goal:** `HeroState.Progress` with the old constructors kept; `HeroRepository` reads and writes the columns; `SettledDay` carries `parts`.
 - **Files:** `hero/HeroState.java`, `repository/HeroRepository.java`, `hero/InMemoryHeroRepository.java` (test fake), `HeroRepositoryTest`, `HeroRepositoryIT`
 - **Check:** `./mvnw -q test -Dtest='HeroRepositoryTest,HeroRulesTest'` then `./mvnw -q verify -Dit.test=HeroRepositoryIT -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC8, AC9

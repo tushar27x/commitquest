@@ -88,6 +88,27 @@ class HeroRepositoryTest {
     }
 
     @Test
+    void aDaysPartsAreWrittenAsJsonAndAnOldDayWritesNull() {
+        repository.insertDays(ID, List.of(new HeroRepository.SettledDay(OCT_14, 21, 2, Map.of("base", 10)),
+                new HeroRepository.SettledDay(OCT_14.plusDays(1), 0, 0)));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Object[]>> rows = ArgumentCaptor.forClass(List.class);
+        verify(jdbc).batchUpdate(eq(repository.insertDaySql), rows.capture());
+        assertThat(rows.getValue().get(0)[4]).isEqualTo("{\"base\":10}");
+        assertThat(rows.getValue().get(1)[4]).isNull();
+    }
+
+    @Test
+    void theStateWritesCarryTheProgressColumns() {
+        assertThat(repository.insertStateSql).contains("welcome_left", "comeback_left", "missed_run", "week_start",
+                "week_active", "month_start", "month_active");
+        assertThat(repository.updateStateSql).contains("welcome_left = ?", "month_active = ?");
+        assertThat(repository.updateStateForAwardSql).doesNotContain("welcome_left").doesNotContain("week_active");
+        assertThat(repository.findStateSql).contains("week_start", "month_active");
+    }
+
+    @Test
     void nothingToWriteMakesNoCall() {
         repository.insertEvents(ID, List.of());
         repository.insertDays(ID, List.of());

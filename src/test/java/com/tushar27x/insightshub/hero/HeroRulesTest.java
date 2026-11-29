@@ -343,6 +343,15 @@ class HeroRulesTest {
         }
 
         @Test
+        void theShortConstructorsStartWithNoCountersAndNegativeCountersAreRefused() {
+            assertThat(new HeroState(2, 5, 3, 0, MON).progress()).isEqualTo(HeroState.Progress.NONE);
+            assertThat(new HeroState(2, 3, 5, 3, 0, MON).progress()).isEqualTo(HeroState.Progress.NONE);
+            assertThatThrownBy(() -> new HeroState.Progress(0, 0, -1, null, 0, null, 0))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new HeroState(2, 2, 5, 3, 0, MON, null)).isInstanceOf(NullPointerException.class);
+        }
+
+        @Test
         void stateRejectsImpossibleValues() {
             assertThatThrownBy(() -> new HeroState(0, 0, 3, 0, MON)).isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> new HeroState(1, 50, 3, 0, MON)).isInstanceOf(IllegalArgumentException.class);

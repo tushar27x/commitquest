@@ -47,7 +47,7 @@ public class InMemoryHeroRepository extends HeroRepository {
             return false;
         }
         states.put(userId, new HeroState(state.level(), Math.max(state.peakLevel(), current.peakLevel()), state.xp(),
-                state.lives(), state.streak(), state.lastEvaluatedOn()));
+                state.lives(), state.streak(), state.lastEvaluatedOn(), state.progress()));
         versions.merge(userId, 1L, Long::sum);
         return true;
     }
@@ -59,7 +59,7 @@ public class InMemoryHeroRepository extends HeroRepository {
             return false;
         }
         states.put(userId, new HeroState(state.level(), Math.max(state.peakLevel(), current.peakLevel()), state.xp(),
-                state.lives(), state.streak(), current.lastEvaluatedOn()));
+                state.lives(), state.streak(), current.lastEvaluatedOn(), current.progress()));
         versions.merge(userId, 1L, Long::sum);
         return true;
     }
