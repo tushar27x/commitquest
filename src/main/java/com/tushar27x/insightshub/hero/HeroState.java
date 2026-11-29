@@ -4,11 +4,11 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /**
- * The stored hero ({@code hero_state}). Only valid states can be built; the same rules are CHECKs in V5.
+ * The stored hero ({@code hero_state}). Only valid states can be built; the same rules are CHECKs in V5 and V12.
  *
  * @param peakLevel       the highest level ever reached, never below {@code level}: gear follows it, so a level-down
  *                        never strips items
- * @param xp              progress inside the current level: {@code 0 <= xp < 50 × level}
+ * @param xp              progress inside the current level: {@code 0 <= xp < 15 + 12 × level}
  * @param lives           1 to 3: reaching 0 refills them at once (level-down or faint)
  * @param streak          consecutive active days; rest days pause it
  * @param lastEvaluatedOn the last day settled. The next evaluation must be the day after it

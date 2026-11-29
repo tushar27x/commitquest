@@ -77,7 +77,7 @@
     "level": 8,
     "peak_level": 8,
     "xp": 0,
-    "xp_for_next": 400,
+    "xp_for_next": 111,
     "lives": 3,
     "mood": "LEVEL_UP",
     "base_mood": "HAPPY"
@@ -85,7 +85,7 @@
   "fainted": {
     "level": 1,
     "xp": 0,
-    "xp_for_next": 50,
+    "xp_for_next": 27,
     "lives": 3,
     "mood": "FAINTED",
     "base_mood": "HAPPY",
@@ -93,19 +93,19 @@
   },
   "tier_campfire": {
     "level": 3,
-    "xp_for_next": 150,
+    "xp_for_next": 51,
     "tier": "CAMPFIRE"
   },
   "tier_keep": {
     "level": 11,
     "peak_level": 11,
-    "xp_for_next": 550,
+    "xp_for_next": 147,
     "tier": "KEEP"
   },
   "tier_citadel": {
     "level": 16,
     "peak_level": 16,
-    "xp_for_next": 800,
+    "xp_for_next": 207,
     "tier": "CITADEL"
   },
   "class_cooldown": {

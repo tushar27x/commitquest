@@ -72,11 +72,11 @@ class HeroQueryServiceTest {
         when(activity.findCounts(anyLong(), any(), any())).thenAnswer(invocation ->
                 new TreeMap<>(stored).subMap(invocation.getArgument(1), true, invocation.getArgument(2), true));
 
-        // Mon and Tue active, Wed missed (a heart lost), Thu active: level 7, 140/350 XP, 2 hearts, streak 1
+        // Mon and Tue active, Wed missed (a heart lost), Thu active: level 7, 39/99 XP, 2 hearts, streak 1
         stored.put(MON, new DayCounts(5, 0));
         stored.put(MON.plusDays(1), new DayCounts(2, 0));
         stored.put(MON.plusDays(3), new DayCounts(0, 1));
-        heroes.states.put(ID, new HeroState(7, 140, 2, 1, MON.plusDays(3)));
+        heroes.states.put(ID, new HeroState(7, 39, 2, 1, MON.plusDays(3)));
         heroes.insertEvents(ID, List.of(new HeroEvent(HeroEventType.LIFE_LOST, MON.plusDays(2),
                 Map.of("lives", 2, "reason", "NO_ACTIVITY"))));
     }
@@ -125,7 +125,7 @@ class HeroQueryServiceTest {
     void sundayIsSleeping() {
         stored.put(MON.plusDays(4), new DayCounts(1, 0));
         stored.put(MON.plusDays(5), new DayCounts(1, 0));
-        heroes.states.put(ID, new HeroState(7, 160, 3, 3, MON.plusDays(5)));
+        heroes.states.put(ID, new HeroState(7, 45, 3, 3, MON.plusDays(5)));
 
         HeroResponse hero = serviceAt(Instant.parse("2026-10-18T12:50:00Z")).hero(ID).orElseThrow();
 

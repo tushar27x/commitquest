@@ -118,7 +118,7 @@ const baseMoodFor = (lives: number) => (lives >= 3 ? "HAPPY" : lives === 2 ? "OK
 function heroInvariants(h: Hero): string[] {
   const errs: string[] = [];
   const check = (cond: boolean, msg: string) => cond || errs.push(msg);
-  check(h.xp_for_next === 50 * h.level, `xp_for_next ${h.xp_for_next} != 50 × level ${h.level}`);
+  check(h.xp_for_next === 15 + 12 * h.level, `xp_for_next ${h.xp_for_next} != 15 + 12 × level ${h.level}`);
   check(h.peak_level >= h.level, `peak_level ${h.peak_level} below level ${h.level}`);
   check(h.xp >= 0 && h.xp < h.xp_for_next, `xp ${h.xp} outside the level`);
   check(h.max_lives === 3, "max_lives != 3");

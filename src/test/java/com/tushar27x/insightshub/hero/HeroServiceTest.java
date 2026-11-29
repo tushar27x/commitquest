@@ -96,7 +96,7 @@ class HeroServiceTest {
         // 20:00 UTC on Oct 15 is 01:30 on Oct 16 in Kolkata, so yesterday is Oct 15
         assertThat(serviceAt("2026-10-15T20:00:00Z").seedIfMissing(ID)).isTrue();
 
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(1, 40, 3, 3, OCT_15));
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 13, 3, 3, OCT_15));
         assertThat(heroes.eventsOf(ID)).isEmpty();
     }
 
@@ -111,7 +111,7 @@ class HeroServiceTest {
 
     @Test
     void anExistingHeroIsNeverReseeded() {
-        HeroState existing = new HeroState(7, 140, 2, 1, OCT_14);
+        HeroState existing = new HeroState(7, 39, 2, 1, OCT_14);
         heroes.states.put(ID, existing);
         active(OCT_15);
 
@@ -136,12 +136,12 @@ class HeroServiceTest {
 
     @Test
     void aThreeDayOutageIsCaughtUpInOrder() {
-        heroes.states.put(ID, new HeroState(2, 95, 1, 5, OCT_12));
+        heroes.states.put(ID, new HeroState(2, 35, 1, 5, OCT_12));
         active(OCT_13); // Tue active, Wed and Thu missed
 
         assertThat(serviceAt("2026-10-16T09:00:00Z").evaluate(ID)).isEqualTo(3);
 
-        // Oct 13: +10 XP → level 3 (100 XP), streak 6 = 2 × 3 → +1 heart. Oct 14: lose it. Oct 15: last heart → level 2
+        // Oct 13: +10 XP → level 3 (level 2 costs 39), streak 6 = 2 × 3 → +1 heart. Oct 14: lose it. Oct 15: last heart → level 2
         assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 3, 0, 3, 0, OCT_15));
         assertThat(heroes.eventsOf(ID)).extracting(HeroEvent::type, HeroEvent::onDate).containsExactly(
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, OCT_13),
@@ -323,10 +323,10 @@ class HeroServiceTest {
 
         assertThat(serviceAt("2026-10-16T09:00:00Z").evaluate(ID)).isEqualTo(1);
 
-        // 40 (award) + 10 (the day) = 50: level 2 with 0 over; the settle kept the award's XP
+        // 40 (award) + 10 (the day) = 50: level 2 with 23 over (level 1 costs 27); the settle kept the award's XP
         HeroState state = heroes.states.get(ID);
         assertThat(state.level()).isEqualTo(2);
-        assertThat(state.xp()).isZero();
+        assertThat(state.xp()).isEqualTo(23);
         assertThat(state.lastEvaluatedOn()).isEqualTo(OCT_15);
     }
 

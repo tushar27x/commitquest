@@ -98,17 +98,17 @@ class HeroRulesTest {
 
         @Test
         void reachingTheThresholdLevelsUpAndCarriesTheRest() {
-            // level 2 needs 100 XP: 95 + 10 = 105 → level 3 with 5
-            DayResult result = HeroRules.evaluateDay(hero(2, 95, 3, 0), active(MON));
+            // level 2 needs 39 XP: 35 + 10 = 45 → level 3 with 6
+            DayResult result = HeroRules.evaluateDay(hero(2, 35, 3, 0), active(MON));
 
             assertThat(result.state().level()).isEqualTo(3);
-            assertThat(result.state().xp()).isEqualTo(5);
+            assertThat(result.state().xp()).isEqualTo(6);
             assertThat(result.events()).containsExactly(new HeroEvent(LEVEL_UP, MON, Map.of("from", 2, "to", 3)));
         }
 
         @Test
         void exactlyTheThresholdLevelsUpWithZeroLeft() {
-            DayResult result = HeroRules.evaluateDay(hero(1, 40, 3, 0), active(MON));
+            DayResult result = HeroRules.evaluateDay(hero(1, 17, 3, 0), active(MON));
 
             assertThat(result.state().level()).isEqualTo(2);
             assertThat(result.state().xp()).isZero();
@@ -116,10 +116,10 @@ class HeroRulesTest {
 
         @Test
         void levelUpAndHeartOnTheSameDay() {
-            DayResult result = HeroRules.evaluateDay(hero(1, 45, 2, 2), active(MON));
+            DayResult result = HeroRules.evaluateDay(hero(1, 25, 2, 2), active(MON));
 
             assertThat(types(result)).containsExactly(LEVEL_UP, LIFE_GAINED);
-            assertThat(result.state()).isEqualTo(new HeroState(2, 5, 3, 3, MON));
+            assertThat(result.state()).isEqualTo(new HeroState(2, 8, 3, 3, MON));
         }
 
         @Test
@@ -154,7 +154,7 @@ class HeroRulesTest {
         @Test
         void aRestInTheMiddleDoesntBreakTheRunToTheNextHeart() {
             // active, active, rest, active: the 3rd active day wins the heart
-            HeroState state = hero(1, 0, 2, 0);
+            HeroState state = hero(2, 0, 2, 0);
             CatchUp run = HeroRules.evaluateDays(state, List.of(
                     active(MON), active(MON.plusDays(1)), rest(MON.plusDays(2), 0), active(MON.plusDays(3))));
 
@@ -178,9 +178,9 @@ class HeroRulesTest {
 
         @Test
         void costsAHeartAndBreaksTheStreak() {
-            DayResult result = HeroRules.evaluateDay(hero(4, 70, 3, 8), inactive(MON));
+            DayResult result = HeroRules.evaluateDay(hero(4, 40, 3, 8), inactive(MON));
 
-            assertThat(result.state()).isEqualTo(new HeroState(4, 70, 2, 0, MON));
+            assertThat(result.state()).isEqualTo(new HeroState(4, 40, 2, 0, MON));
             assertThat(result.xpGained()).isZero();
             assertThat(result.events()).containsExactly(
                     new HeroEvent(LIFE_LOST, MON, Map.of("lives", 2, "reason", "NO_ACTIVITY")));
@@ -188,7 +188,7 @@ class HeroRulesTest {
 
         @Test
         void lastHeartLostDropsALevelAndRefillsTheHearts() {
-            DayResult result = HeroRules.evaluateDay(hero(5, 180, 1, 0), inactive(MON));
+            DayResult result = HeroRules.evaluateDay(hero(5, 60, 1, 0), inactive(MON));
 
             assertThat(result.state()).isEqualTo(new HeroState(4, 5, 0, 3, 0, MON)); // XP back to the start of level 4
             assertThat(result.events()).containsExactly(
@@ -198,7 +198,7 @@ class HeroRulesTest {
 
         @Test
         void lastHeartLostAtLevelOneFaintsInstead() {
-            DayResult result = HeroRules.evaluateDay(hero(1, 30, 1, 0), inactive(MON));
+            DayResult result = HeroRules.evaluateDay(hero(1, 20, 1, 0), inactive(MON));
 
             assertThat(result.state()).isEqualTo(new HeroState(1, 0, 3, 0, MON));
             assertThat(result.events()).containsExactly(
@@ -322,9 +322,24 @@ class HeroRulesTest {
     class Levels {
 
         @Test
-        void levelNNeedsFiftyTimesNXp() {
-            assertThat(HeroRules.xpForNext(1)).isEqualTo(50);
-            assertThat(HeroRules.xpForNext(7)).isEqualTo(350);
+        void levelNCosts15Plus12N() {
+            assertThat(HeroRules.xpForNext(1)).isEqualTo(27);
+            assertThat(HeroRules.xpForNext(2)).isEqualTo(39);
+            assertThat(HeroRules.xpForNext(7)).isEqualTo(99);
+            assertThat(HeroRules.xpForNext(50)).isEqualTo(615);
+        }
+
+        @Test
+        void theCumulativeXpToReachALevelMatchesTheTable() {
+            Map<Integer, Integer> table = Map.of(2, 27, 3, 66, 5, 180, 10, 675, 15, 1470, 20, 2565, 30, 5655, 50, 15435);
+            int total = 0;
+            for (int level = 1; level < 50; level++) {
+                total += HeroRules.xpForNext(level);
+                Integer expected = table.get(level + 1);
+                if (expected != null) {
+                    assertThat(total).as("XP to reach level %d", level + 1).isEqualTo(expected);
+                }
+            }
         }
 
         @Test
@@ -346,7 +361,7 @@ class HeroRulesTest {
 
         @Test
         void seedsTenXpPerActiveDayWithFullHeartsAndNoEvents() {
-            // 12 active days = 120 XP: level 1 takes 50, level 2 takes 70 of 100
+            // 12 active days = 120 XP: levels 1-3 take 27 + 39 + 51, 3 of level 4 left
             List<LocalDate> active = new ArrayList<>();
             for (int i = 0; i < 12; i++) {
                 active.add(yesterday.minusDays(2L * i + 5)); // spread out: no trailing streak
@@ -354,7 +369,7 @@ class HeroRulesTest {
 
             HeroState seeded = HeroRules.seed(active, yesterday);
 
-            assertThat(seeded).isEqualTo(new HeroState(2, 70, 3, 0, yesterday));
+            assertThat(seeded).isEqualTo(new HeroState(4, 3, 3, 0, yesterday)); // 120 XP: 27 + 39 + 51 = 117 spent
         }
 
         @Test
@@ -368,16 +383,16 @@ class HeroRulesTest {
         }
 
         @Test
-        void aFullNinetyDaysSeedsLevelSix() {
+        void aFullNinetyDaysSeedsLevelEleven() {
             List<LocalDate> active = new ArrayList<>();
             for (int i = 0; i < HeroRules.SEED_DAYS; i++) {
                 active.add(yesterday.minusDays(i));
             }
-            // 900 XP: levels 1-5 take 50+100+150+200+250 = 750, 150 of level 6's 300 left
+            // 900 XP: levels 1-10 take 810, 90 of level 11's 147 left
             HeroState seeded = HeroRules.seed(active, yesterday);
 
-            assertThat(seeded.level()).isEqualTo(6);
-            assertThat(seeded.xp()).isEqualTo(150);
+            assertThat(seeded.level()).isEqualTo(11);
+            assertThat(seeded.xp()).isEqualTo(90);
             assertThat(seeded.streak()).isEqualTo(HeroRules.SEED_DAYS);
         }
 
@@ -405,7 +420,7 @@ class HeroRulesTest {
 
         @Test
         void aLevelUpRaisesThePeak() {
-            DayResult result = HeroRules.evaluateDay(hero(2, 95 + 0, 2, 4), active(MON));
+            DayResult result = HeroRules.evaluateDay(hero(2, 35, 2, 4), active(MON));
 
             assertThat(result.state().level()).isEqualTo(3);
             assertThat(result.state().peakLevel()).isEqualTo(3);
@@ -474,18 +489,18 @@ class HeroRulesTest {
 
         @Test
         void addsXpInsideTheLevel() {
-            HeroRules.XpGain gain = HeroRules.addXp(hero(2, 20, 2, 4), 40, MON);
+            HeroRules.XpGain gain = HeroRules.addXp(hero(3, 5, 2, 4), 40, MON);
 
-            assertThat(gain.state()).isEqualTo(new HeroState(2, 60, 2, 4, SUN));
+            assertThat(gain.state()).isEqualTo(new HeroState(3, 45, 2, 4, SUN));
             assertThat(gain.levelUps()).isEmpty();
         }
 
         @Test
         void crossesALevelAndKeepsTheRemainder() {
-            HeroRules.XpGain gain = HeroRules.addXp(hero(1, 40, 3, 0), 20, MON);
+            HeroRules.XpGain gain = HeroRules.addXp(hero(1, 10, 3, 0), 20, MON);
 
             assertThat(gain.state().level()).isEqualTo(2);
-            assertThat(gain.state().xp()).isEqualTo(10);
+            assertThat(gain.state().xp()).isEqualTo(3);
             assertThat(gain.state().peakLevel()).isEqualTo(2);
             assertThat(gain.levelUps()).containsExactly(
                     new HeroEvent(LEVEL_UP, MON, Map.of("from", 1, "to", 2)));
@@ -493,12 +508,12 @@ class HeroRulesTest {
 
         @Test
         void crossesSeveralLevelsInOrder() {
-            // level 1 needs 50, level 2 needs 100: 140 XP from (1, 40) ends at (3, 30)
-            HeroRules.XpGain gain = HeroRules.addXp(hero(1, 40, 3, 0), 140, MON);
+            // levels 1, 2 and 3 need 27, 39 and 51: 140 XP from (1, 10) ends at (4, 33)
+            HeroRules.XpGain gain = HeroRules.addXp(hero(1, 10, 3, 0), 140, MON);
 
-            assertThat(gain.state().level()).isEqualTo(3);
-            assertThat(gain.state().xp()).isEqualTo(30);
-            assertThat(gain.levelUps()).extracting(e -> e.details().get("to")).containsExactly(2, 3);
+            assertThat(gain.state().level()).isEqualTo(4);
+            assertThat(gain.state().xp()).isEqualTo(33);
+            assertThat(gain.levelUps()).extracting(e -> e.details().get("to")).containsExactly(2, 3, 4);
         }
 
         @Test

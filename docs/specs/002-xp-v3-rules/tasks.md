@@ -12,7 +12,7 @@ Branch `spec/002-xp-v3-rules`; the three documents are the first commit.
 
 ## T2 · Level cost (tests first)
 
-- [ ] **Goal:** `xpForNext = 15 + 12n`; `HeroState`, `seed` and `addXp` follow; every test that assumed `50n` is updated to the new numbers.
+- [x] **Goal:** `xpForNext = 15 + 12n`; `HeroState`, `seed` and `addXp` follow; every test that assumed `50n` is updated to the new numbers. The `xp` / `xp_for_next` numbers of the fixtures (both copies) and the web invariant move here too, because the story tests replay them; the rest of the contract is T8.
 - **Files:** `hero/HeroRules.java`, `hero/HeroState.java`, `HeroRulesTest`, `HeroServiceTest`, `HeroAwardsTest`, `HeroApiTest`, `ArenaServiceTest`, ITs that insert heroes (`ArenaIT`, `HeroClassIT`, `HeroAwardIT`, `DigestIT`, `HeroRepositoryIT`, `ApiContractIT`)
 - **Check:** `./mvnw -q test` then `./mvnw -q verify -Dit.test='Hero*IT,ArenaIT,DigestIT,ApiContractIT' -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC6

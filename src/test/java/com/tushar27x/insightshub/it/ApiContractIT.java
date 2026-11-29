@@ -133,7 +133,7 @@ class ApiContractIT {
         assertFits(hero, "hero.json", heroSpec());
         assertThat(hero.get("week")).hasSize(7);
         assertThat(hero.get("max_lives").intValue()).isEqualTo(3);
-        assertThat(hero.get("xp_for_next").intValue()).isEqualTo(50 * hero.get("level").intValue());
+        assertThat(hero.get("xp_for_next").intValue()).isEqualTo(15 + 12 * hero.get("level").intValue());
 
         MvcResult eventsResponse = call(get("/api/user/hero/events?days=30"), user);
         assertJson(eventsResponse, 200);

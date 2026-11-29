@@ -22,13 +22,15 @@ import java.util.Set;
  *   <tr><td>Any other day, no activity</td><td>−1 heart, streak 0. {@code LIFE_LOST}; at 0 hearts: level −1, XP 0,
  *       hearts back to 3 ({@code LEVEL_DOWN}), or at level 1 {@code FAINTED}</td></tr>
  * </table>
- * Level <i>n</i> → <i>n</i>+1 takes {@code 50 × n} XP, with no cap.
+ * Level <i>n</i> → <i>n</i>+1 takes {@code 15 + 12 × n} XP, with no cap.
  */
 public final class HeroRules {
 
     public static final int MAX_LIVES = 3;
     public static final int XP_PER_ACTIVE_DAY = 10;
-    public static final int XP_PER_LEVEL = 50;
+    /** Level <i>n</i> → <i>n</i>+1 costs {@code XP_BASE + XP_STEP × n} (decision in #81). */
+    public static final int XP_BASE = 15;
+    public static final int XP_STEP = 12;
     public static final int STREAK_FOR_LIFE = 3;
     /** First login: XP for the active days in this many days, up to yesterday. */
     public static final int SEED_DAYS = 90;
@@ -42,7 +44,7 @@ public final class HeroRules {
 
     /** XP needed to go from {@code level} to the next one. */
     public static int xpForNext(int level) {
-        return Math.multiplyExact(XP_PER_LEVEL, level);
+        return Math.addExact(XP_BASE, Math.multiplyExact(XP_STEP, level));
     }
 
     /**
@@ -69,7 +71,7 @@ public final class HeroRules {
         if (day.active()) {
             xpGained = XP_PER_ACTIVE_DAY;
             xp += xpGained;
-            if (xp >= xpForNext(level)) { // +10 can't cross two levels: the smallest step is 50
+            if (xp >= xpForNext(level)) { // +10 can't cross two levels: the smallest step is 27
                 xp -= xpForNext(level);
                 events.add(new HeroEvent(HeroEventType.LEVEL_UP, day.date(), Map.of("from", level, "to", level + 1)));
                 level++;

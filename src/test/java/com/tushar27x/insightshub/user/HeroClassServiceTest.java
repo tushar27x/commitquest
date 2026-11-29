@@ -56,7 +56,7 @@ class HeroClassServiceTest {
     /** Friday 16 Oct 2026, 18:20 in Kolkata. */
     private static final Instant NOW = Instant.parse("2026-10-16T12:50:00Z");
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 16);
-    private static final HeroState STATE = new HeroState(7, 140, 2, 1, TODAY.minusDays(1));
+    private static final HeroState STATE = new HeroState(7, 39, 2, 1, TODAY.minusDays(1));
 
     private final UsersRepository usersRepository = mock(UsersRepository.class);
     private final InsightsRepository insightsRepository = mock(InsightsRepository.class);
@@ -147,7 +147,7 @@ class HeroClassServiceTest {
 
         assertThat(heroes.states.get(ID)).isEqualTo(STATE);
         assertThat(hero.level()).isEqualTo(7);
-        assertThat(hero.xp()).isEqualTo(140);
+        assertThat(hero.xp()).isEqualTo(39);
         assertThat(hero.lives()).isEqualTo(2);
         assertThat(hero.streak()).isEqualTo(1);
     }
