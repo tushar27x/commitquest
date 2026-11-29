@@ -40,7 +40,7 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## T6 · Kinds through sync and into `HeroDay`
 
-- [ ] **Goal:** `SyncService.writeActivity` runs the kind scan (full sync, resync and refresh); `HeroDay` carries the counts; zeros outside the window.
+- [x] **Goal:** `SyncService.writeActivity` runs the kind scan (full sync, resync and refresh); `HeroDay` carries the counts; zeros outside the window.
 - **Files:** `sync/SyncService.java`, `hero/HeroDay.java`, `hero/HeroService.java`, `SyncServiceTest`, `ScheduledSyncTest`, `HeroServiceTest`
 - **Check:** `./mvnw -q test -Dtest='SyncServiceTest,ScheduledSyncTest,HeroServiceTest,HeroJobTest'`
 - **Covers:** AC4, AC5

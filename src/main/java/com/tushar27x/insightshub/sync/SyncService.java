@@ -10,6 +10,7 @@ import com.tushar27x.insightshub.entity.GitHubScopes;
 import com.tushar27x.insightshub.github.GitHubAuthException;
 import com.tushar27x.insightshub.github.GitHubScopeException;
 import com.tushar27x.insightshub.github.GitHubGraphQlClient;
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.github.model.GitHubUser;
 import com.tushar27x.insightshub.github.model.GitHubUser.ContributionDay;
 import com.tushar27x.insightshub.github.model.UserInsightsData;
@@ -74,6 +75,7 @@ public class SyncService {
     private final InsightsWriter writer;
     private final ActivityWriter activityWriter;
     private final BranchScanner branchScanner;
+    private final KindScanner kindScanner;
     private final JsonMapper jsonMapper;
     private final Clock clock;
     private final SyncProperties properties;
@@ -85,7 +87,7 @@ public class SyncService {
 
     public SyncService(UsersRepository usersRepository, TokenCipher tokenCipher, GitHubGraphQlClient gitHub,
                        InsightsEngine engine, AiInsightsService ai, InsightsWriter writer,
-                       ActivityWriter activityWriter, BranchScanner branchScanner, JsonMapper jsonMapper,
+                       ActivityWriter activityWriter, BranchScanner branchScanner, KindScanner kindScanner, JsonMapper jsonMapper,
                        Clock clock, SyncProperties properties, RateLimiter rateLimiter,
                        RateLimitProperties rateLimits, HeroService heroService, AiProperties aiProperties) {
         this.usersRepository = usersRepository;
@@ -96,6 +98,7 @@ public class SyncService {
         this.writer = writer;
         this.activityWriter = activityWriter;
         this.branchScanner = branchScanner;
+        this.kindScanner = kindScanner;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
         this.properties = properties;
@@ -422,6 +425,8 @@ public class SyncService {
         } else if (!branchCounts.isEmpty()) {
             activityWriter.writeBranchCounts(userId, branchCounts);
         }
+        Map<LocalDate, ContributionKinds> kinds = kindScanner.scan(token, zone);
+        activityWriter.writeKindCounts(userId, kinds);
         return new Activity(days, branchCounts);
     }
 
@@ -461,7 +466,14 @@ public class SyncService {
      */
     public record PreparedResync(long userId, boolean includePrivate, boolean scopeLost,
                                  List<ContributionDay> calendar, Map<LocalDate, Integer> branchCounts,
-                                 Map<String, Object> stats, InsightsResult result, AiInsights texts, Instant at) {
+                                 Map<String, Object> stats, InsightsResult result, AiInsights texts, Instant at,
+                                 Map<LocalDate, ContributionKinds> kinds) {
+
+        public PreparedResync(long userId, boolean includePrivate, boolean scopeLost, List<ContributionDay> calendar,
+                              Map<LocalDate, Integer> branchCounts, Map<String, Object> stats, InsightsResult result,
+                              AiInsights texts, Instant at) {
+            this(userId, includePrivate, scopeLost, calendar, branchCounts, stats, result, texts, at, Map.of());
+        }
     }
 
     /**
@@ -489,12 +501,13 @@ public class SyncService {
         List<ContributionDay> calendar = InsightsEngine.sortedDays(contributions(data.user()));
         Map<LocalDate, Integer> branchCounts = branchScanner.scan(token, nodeId(data.user()), calendar,
                 HeroService.zoneOf(user.getTimezone()), fetched.includePrivate());
+        Map<LocalDate, ContributionKinds> kinds = kindScanner.scan(token, HeroService.zoneOf(user.getTimezone()));
         InsightsResult result = engine.calculate(data.user(), fetched.includePrivate())
                 .playing(user.getChosenArchetype());
         Map<String, Object> stats = jsonMapper.convertValue(result.stats(), MAP);
         AiInsights texts = writer.storedTexts(userId).hasTexts() ? null : ai.generate(user.getLogin(), result);
         return Optional.of(new PreparedResync(userId, fetched.includePrivate(), fetched.scopeLost(), calendar,
-                branchCounts, stats, result, texts, clock.instant()));
+                branchCounts, stats, result, texts, clock.instant(), kinds));
     }
 
     /** After a committed {@link PreparedResync}: a new user's hero is created from the activity just written. */

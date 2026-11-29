@@ -514,4 +514,18 @@ class HeroRulesTest {
             assertThatThrownBy(() -> HeroRules.addXp(hero(1, 0, 3, 0), -1, MON)).isInstanceOf(IllegalArgumentException.class);
         }
     }
+
+    @Nested
+    class KindsAreCarriedNotScoredYet {
+
+        @Test
+        void aDaysKindsDoNotChangeTheCurrentResult() {
+            HeroDay plain = new HeroDay(MON, 1, 0, false, false);
+            HeroDay rich = new HeroDay(MON, 1, 0, false, false,
+                    new com.tushar27x.insightshub.github.model.ContributionKinds(3, 2, 1, 1));
+
+            assertThat(HeroRules.evaluateDay(hero(2, 20, 2, 4), rich))
+                    .isEqualTo(HeroRules.evaluateDay(hero(2, 20, 2, 4), plain));
+        }
+    }
 }

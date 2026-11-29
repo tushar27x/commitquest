@@ -132,7 +132,7 @@ public class HeroService {
             DayCounts day = counts.getOrDefault(date, DayCounts.NONE);
             int mask = RestDays.maskOn(date, user.getRestDays(), user.getRestDaysPrevious(), user.getRestDaysFrom());
             return new HeroDay(date, day.calendarCount(), day.branchCommitCount(), RestDays.isRestDay(mask, date),
-                    signUp != null && !date.isAfter(signUp));
+                    signUp != null && !date.isAfter(signUp), day.kinds());
         }).toList();
     }
 

@@ -1,5 +1,6 @@
 package com.tushar27x.insightshub.sync;
 
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.ai.AiField;
 import com.tushar27x.insightshub.ai.AiInputs;
 import com.tushar27x.insightshub.ai.AiInsights;
@@ -77,6 +78,7 @@ class SyncServiceTest {
     private final InsightsWriter writer = mock(InsightsWriter.class);
     private final ActivityWriter activityWriter = mock(ActivityWriter.class);
     private final BranchScanner branchScanner = mock(BranchScanner.class);
+    private final KindScanner kindScanner = mock(KindScanner.class);
     private final RateLimiter rateLimiter = mock(RateLimiter.class);
     private final HeroService heroService = mock(HeroService.class);
     private static final Policy GLOBAL = new Policy(30, Duration.ofMinutes(1));
@@ -93,7 +95,7 @@ class SyncServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SyncService(usersRepository, cipher, gitHub, engine, ai, writer, activityWriter, branchScanner,
+        service = new SyncService(usersRepository, cipher, gitHub, engine, ai, writer, activityWriter, branchScanner, kindScanner,
                 JsonMapper.builder().build(), Clock.fixed(NOW, ZoneOffset.UTC), new SyncProperties(COOLDOWN, 4, 2, 2), rateLimiter,
                 new RateLimitProperties(true, Map.of(RateLimitProperties.SYNC_GLOBAL, GLOBAL)), heroService,
                 new AiProperties(null, null, Duration.ofSeconds(90), null));
@@ -492,5 +494,32 @@ class SyncServiceTest {
         assertThat(SyncService.age(Duration.ofMinutes(5))).isEqualTo("0h 5m");
         assertThat(SyncService.age(Duration.ofHours(49).plusMinutes(1))).isEqualTo("2d 1h 1m");
         assertThat(SyncService.age(Duration.ofSeconds(-3))).isEqualTo("0m"); // clock skew
+    }
+
+    @Test
+    void theKindScanRunsInTheUsersZoneAndItsCountsAreWritten() {
+        user.setTimezone("Asia/Kolkata");
+        Map<LocalDate, ContributionKinds> kinds = Map.of(OCT_14.date(), new ContributionKinds(1, 0, 1, 0));
+        when(kindScanner.scan("gho_stored", ZoneId.of("Asia/Kolkata"))).thenReturn(kinds);
+
+        service.sync(ID);
+
+        verify(activityWriter).writeKindCounts(ID, kinds);
+    }
+
+    @Test
+    void refreshWritesTheKindsToo() {
+        UserInsightsData data = new UserInsightsData(null, new GitHubUser("U_octocat", "octocat", null, null, null, null,
+                null, null, null, null, new ContributionsCollection(List.of(),
+                new ContributionCalendar(1, List.of(new Week(List.of(OCT_13)))), 1, 0, 0, 0)));
+        when(gitHub.fetchUserInsights("gho_stored", "octocat", Instant.parse("2026-10-12T00:00:00Z"), NOW, false))
+                .thenReturn(data);
+        Map<LocalDate, ContributionKinds> kinds = Map.of(OCT_14.date(), new ContributionKinds(0, 1, 0, 0));
+        when(kindScanner.scan("gho_stored", ZoneOffset.UTC)).thenReturn(kinds);
+
+        service.refreshActivity(ID, OCT_13.date());
+
+        verify(activityWriter).writeKindCounts(ID, kinds);
+        verifyNoInteractions(ai);
     }
 }

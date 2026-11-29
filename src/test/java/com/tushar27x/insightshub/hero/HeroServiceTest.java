@@ -1,5 +1,6 @@
 package com.tushar27x.insightshub.hero;
 
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.entity.Users;
 import com.tushar27x.insightshub.hero.HeroService.DueHero;
 import com.tushar27x.insightshub.repository.DailyContributionsRepository;
@@ -277,5 +278,19 @@ class HeroServiceTest {
         assertThat(serviceAt("2026-11-02T13:59:00Z").evaluate(ID)).isZero();
         assertThat(serviceAt("2026-11-02T14:00:00Z").evaluate(ID)).isEqualTo(1);
         assertThat(heroes.states.get(ID).lastEvaluatedOn()).isEqualTo(LocalDate.of(2026, 11, 1));
+    }
+
+    @Test
+    void aSettledDayCarriesItsKindsAndADayWithoutOneHasNone() {
+        Map<LocalDate, DayCounts> counts = Map.of(OCT_13, new DayCounts(2, 0, new ContributionKinds(1, 0, 1, 0)),
+                OCT_14, new DayCounts(3, 0));
+
+        List<HeroDay> days = HeroService.heroDays(List.of(OCT_13, OCT_14, OCT_15), counts, user, ZoneOffset.UTC);
+
+        assertThat(days.get(0).kinds().variety()).isEqualTo(2);
+        assertThat(days.get(0).active()).isTrue();
+        assertThat(days.get(1).kinds()).isEqualTo(ContributionKinds.NONE); // active from the calendar total, variety 0
+        assertThat(days.get(1).active()).isTrue();
+        assertThat(days.get(2).kinds()).isEqualTo(ContributionKinds.NONE); // no row at all
     }
 }
