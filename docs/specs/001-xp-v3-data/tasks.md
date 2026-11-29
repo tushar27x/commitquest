@@ -70,7 +70,7 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## Final task · Index and PR
 
-- [ ] `AGENTS.md` index updated: V11 in Resources, `hero/` (`XpAwards`, `peakLevel`), `sync/` (`KindScanner`), `repository/` (`XpAwardsRepository`), `insightshub.sync.kind-days`, tests
-- [ ] `spec.md` status set to `Implemented`; ticks above done
+- [x] `AGENTS.md` index updated: V11 in Resources, `hero/` (`XpAwards`, `peakLevel`), `sync/` (`KindScanner`), `repository/` (`XpAwardsRepository`), `insightshub.sync.kind-days`, tests
+- [x] `spec.md` status set to `Implemented`; ticks above done
 - [ ] Full checks run and listed in the PR: `./mvnw verify`; `cd web && npm run lint && npm test && npm run build`
 - [ ] PR links the three documents, lists AC1–AC10 with evidence and the contract diff; closes #82, #83, #87 (not #81 or #80)

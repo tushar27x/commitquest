@@ -1,6 +1,6 @@
 # 001 · XP v3 data: peak level, contribution kinds, XP awards ledger
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `spec/001-xp-v3-data`
 - **Date:** 2026-11-29
 - **Issues:** #82 (peak level), #83 (per-kind counts), #87 (ledger and one-time boosts). Umbrella #80; decisions in #81.
@@ -34,16 +34,16 @@ The streak multiplier does not apply. An award that is paid adds its XP to the h
 
 ## Acceptance criteria
 
-- [ ] AC1: A hero at Lv12 with peak 12 that drops to Lv11 has `peak_level = 12`; a later level-up beyond 12 raises it. `HeroRulesTest` covers level-up, level-down and level-up again.
-- [ ] AC2: Seeding gives `peak_level = level`; the migration sets `peak_level = level` for every existing hero.
-- [ ] AC3: `GET /api/user/hero` returns `peak_level`; contract, fixtures, `hero-variants.json` and `web/lib/api/types.ts` agree and the contract tests pass.
-- [ ] AC4: A refresh stores commit, PR, review and issue counts for today and yesterday from one extra GraphQL call per day; a day with 1 commit and 1 review stores `commit=1, review=1` and has 2 kinds. A failed call leaves the stored counts as they were.
-- [ ] AC5: `HeroDay` carries the counts; a day outside the scan window has zero kinds and still counts as active from the calendar total. `evaluateDay` stays pure and its results for existing inputs do not change.
-- [ ] AC6: Each award pays once: a second call is a no-op, the award survives the setting going off and on, and two concurrent calls pay once.
-- [ ] AC7: A paid award adds XP to the hero atomically with its ledger row and its `XP_BONUS` event; a boost that crosses a level emits `LEVEL_UP` and raises `peak_level`; a boost never overwrites a day settled at the same moment (no lost XP).
-- [ ] AC8: Two awards on the same day each keep their own event (`hero_events` no longer collides on type and day).
-- [ ] AC9: Existing users who already satisfy a condition are paid once on the next evaluation, and not again.
-- [ ] AC10: `./mvnw verify` passes; `ApiContractIT` and the sync tests still pass; no migration edits an applied one.
+- [x] AC1: A hero at Lv12 with peak 12 that drops to Lv11 has `peak_level = 12`; a later level-up beyond 12 raises it. `HeroRulesTest` covers level-up, level-down and level-up again.
+- [x] AC2: Seeding gives `peak_level = level`; the migration sets `peak_level = level` for every existing hero.
+- [x] AC3: `GET /api/user/hero` returns `peak_level`; contract, fixtures, `hero-variants.json` and `web/lib/api/types.ts` agree and the contract tests pass.
+- [x] AC4: A refresh stores commit, PR, review and issue counts for today and yesterday from one extra GraphQL call per day; a day with 1 commit and 1 review stores `commit=1, review=1` and has 2 kinds. A failed call leaves the stored counts as they were.
+- [x] AC5: `HeroDay` carries the counts; a day outside the scan window has zero kinds and still counts as active from the calendar total. `evaluateDay` stays pure and its results for existing inputs do not change.
+- [x] AC6: Each award pays once: a second call is a no-op, the award survives the setting going off and on, and two concurrent calls pay once.
+- [x] AC7: A paid award adds XP to the hero atomically with its ledger row and its `XP_BONUS` event; a boost that crosses a level emits `LEVEL_UP` and raises `peak_level`; a boost never overwrites a day settled at the same moment (no lost XP).
+- [x] AC8: Two awards on the same day each keep their own event (`hero_events` no longer collides on type and day).
+- [x] AC9: Existing users who already satisfy a condition are paid once on the next evaluation, and not again.
+- [x] AC10: `./mvnw verify` passes; `ApiContractIT` and the sync tests still pass; no migration edits an applied one.
 
 ## Out of scope
 
