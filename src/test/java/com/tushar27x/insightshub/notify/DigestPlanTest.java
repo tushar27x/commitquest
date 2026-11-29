@@ -40,6 +40,7 @@ class DigestPlanTest {
             assertThat(DigestPlan.isNotable(lifeLost(1, TODAY).event())).isTrue();
             assertThat(DigestPlan.isNotable(lifeLost(2, TODAY).event())).isFalse();
             // 0 left comes with LEVEL_DOWN or FAINTED, which carry the news
+            assertThat(DigestPlan.isNotable(new HeroEvent(HeroEventType.XP_BONUS, TODAY, Map.of("type", "ARENA_ON", "xp", 40), "ARENA_ON"))).isFalse();
             assertThat(DigestPlan.isNotable(lifeLost(0, TODAY).event())).isFalse();
         }
 

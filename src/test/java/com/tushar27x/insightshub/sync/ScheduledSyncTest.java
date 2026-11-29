@@ -68,7 +68,7 @@ class ScheduledSyncTest {
     }
 
     private ScheduledSync job(SyncService service, int concurrency) {
-        return new ScheduledSync(usersRepository, service, new SyncProperties(Duration.ofMinutes(10), concurrency, 2));
+        return new ScheduledSync(usersRepository, service, new SyncProperties(Duration.ofMinutes(10), concurrency, 2, 2));
     }
 
     @Test
@@ -156,6 +156,7 @@ class ScheduledSyncTest {
 
         Real(int llmConcurrency, long... ids) {
             BranchScanner branchScanner = mock(BranchScanner.class);
+            KindScanner kindScanner = mock(KindScanner.class);
             when(branchScanner.scan(any(), any(), any(), any(), anyBoolean())).thenReturn(Map.of());
             for (long id : ids) {
                 Users user = new Users(id, "user" + id);
@@ -197,7 +198,7 @@ class ScheduledSyncTest {
                 }
             };
             service = new SyncService(usersRepository, cipher, gitHub, engine, ai, writer, activityWriter,
-                    branchScanner, JsonMapper.builder().build(), ticking, new SyncProperties(Duration.ofMinutes(10), 4, 2),
+                    branchScanner, kindScanner, JsonMapper.builder().build(), ticking, new SyncProperties(Duration.ofMinutes(10), 4, 2, 2),
                     rateLimiter, new RateLimitProperties(true, Map.of()), heroService,
                     new AiProperties(null, null, Duration.ofSeconds(90), null,
                             new AiProperties.Regenerate(5, 0.10, Duration.ofDays(7), llmConcurrency)));

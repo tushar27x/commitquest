@@ -1,6 +1,7 @@
 package com.tushar27x.insightshub.user;
 
 import com.tushar27x.insightshub.entity.Users;
+import com.tushar27x.insightshub.hero.HeroService;
 import com.tushar27x.insightshub.hero.RestDays;
 import com.tushar27x.insightshub.repository.UsersRepository;
 import com.tushar27x.insightshub.sync.ResyncWriter;
@@ -37,9 +38,10 @@ class PreferencesServiceTest {
     private final PrivateProperties privateProperties = new PrivateProperties(Duration.ofDays(7));
     private final SyncService syncService = mock(SyncService.class);
     private final ResyncWriter resyncWriter = mock(ResyncWriter.class);
+    private final HeroService heroService = mock(HeroService.class);
     private final PreferencesService service = new PreferencesService(usersRepository,
             new PreferencesWriter(usersRepository, resyncWriter, clock, privateProperties), syncService,
-            privateProperties, clock);
+            privateProperties, heroService, clock);
     private Users user;
 
     @BeforeEach
@@ -145,5 +147,21 @@ class PreferencesServiceTest {
         assertThat(saved.includePrivate()).isFalse();
         assertThat(saved.privateAccess()).isEqualTo(Preferences.PrivateAccess.NONE);
         assertThat(user.getGithubScopes()).isEqualTo("read:user,user:email");
+    }
+
+    @Test
+    void aSavedPreferencesRequestPaysTheOneTimeAwardsFromWhatIsStoredNow() {
+        service.update(ID, new Preferences("UTC", List.of(), true, true, false, null));
+
+        org.mockito.Mockito.verify(heroService).payAwards(ID, false, false);
+    }
+
+    @Test
+    void anUnknownUserPaysNothing() {
+        when(usersRepository.findById(ID)).thenReturn(Optional.empty());
+
+        assertThat(service.update(ID, new Preferences("UTC", List.of(), true, true, false, null))).isEmpty();
+
+        org.mockito.Mockito.verifyNoInteractions(heroService);
     }
 }

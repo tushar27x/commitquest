@@ -58,7 +58,7 @@ const insights = obj<Insights>({
 });
 
 const hero = obj<Hero>({
-  level: int, xp: int, xp_for_next: int, lives: int, max_lives: int, streak: int, streak_for_next_life: int,
+  level: int, peak_level: int, xp: int, xp_for_next: int, lives: int, max_lives: int, streak: int, streak_for_next_life: int,
   mood: oneOf(MOODS), base_mood: oneOf(BASE_MOODS), tier: oneOf(TIERS),
   today: obj<Hero["today"]>({ date, active: bool, calendar_count: int, branch_commit_count: int, day_ends_at: instant }),
   week: array(obj({ date, status: oneOf(WEEK_STATUSES) })),
@@ -81,6 +81,7 @@ const eventDetails: Record<HeroEventType, Check> = {
   FAINTED: noDetails,
   RESTED: noDetails,
   CLASS_CHANGED: obj<HeroEventDetails["CLASS_CHANGED"]>({ from: archetype, to: archetype, chosen: nullable(archetype) }),
+  XP_BONUS: obj<HeroEventDetails["XP_BONUS"]>({ type: str, xp: int }),
 };
 const heroEvent: Check = (v, p) => {
   const errs = obj<HeroEvent>({ type: oneOf(HERO_EVENT_TYPES), on_date: date, details: record(() => []) })(v, p);
@@ -118,6 +119,7 @@ function heroInvariants(h: Hero): string[] {
   const errs: string[] = [];
   const check = (cond: boolean, msg: string) => cond || errs.push(msg);
   check(h.xp_for_next === 50 * h.level, `xp_for_next ${h.xp_for_next} != 50 × level ${h.level}`);
+  check(h.peak_level >= h.level, `peak_level ${h.peak_level} below level ${h.level}`);
   check(h.xp >= 0 && h.xp < h.xp_for_next, `xp ${h.xp} outside the level`);
   check(h.max_lives === 3, "max_lives != 3");
   check(h.lives >= 1 && h.lives <= 3, `lives ${h.lives} outside 1..3`);

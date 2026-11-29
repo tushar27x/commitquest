@@ -37,7 +37,7 @@ public final class DigestPlan {
         return switch (event.type()) {
             case LEVEL_UP, LEVEL_DOWN, FAINTED -> true;
             case LIFE_LOST -> event.details().get("lives") instanceof Number lives && lives.intValue() == 1;
-            case LIFE_GAINED, RESTED, CLASS_CHANGED -> false;
+            case LIFE_GAINED, RESTED, CLASS_CHANGED, XP_BONUS -> false;
         };
     }
 

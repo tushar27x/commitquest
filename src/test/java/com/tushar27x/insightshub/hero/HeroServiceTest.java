@@ -1,5 +1,6 @@
 package com.tushar27x.insightshub.hero;
 
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.entity.Users;
 import com.tushar27x.insightshub.hero.HeroService.DueHero;
 import com.tushar27x.insightshub.repository.DailyContributionsRepository;
@@ -52,6 +53,7 @@ class HeroServiceTest {
     private final InMemoryHeroRepository heroes = new InMemoryHeroRepository();
     private final Map<LocalDate, DayCounts> stored = new TreeMap<>();
     private Users user;
+    private final InMemoryXpAwardsRepository ledger = new InMemoryXpAwardsRepository();
 
     @BeforeEach
     void setUp() {
@@ -67,8 +69,10 @@ class HeroServiceTest {
     }
 
     private HeroService serviceAt(String instant) {
-        return new HeroService(usersRepository, heroes, activity, new HeroWriter(heroes, usersRepository),
-                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
+        Clock clock = Clock.fixed(Instant.parse(instant), ZoneOffset.UTC);
+        HeroWriter writer = new HeroWriter(heroes, usersRepository, ledger);
+        return new HeroService(usersRepository, heroes, activity, writer,
+                new HeroAwards(writer, ledger, usersRepository, clock), clock);
     }
 
     private void signedUpOn(Instant createdAt) {
@@ -138,7 +142,7 @@ class HeroServiceTest {
         assertThat(serviceAt("2026-10-16T09:00:00Z").evaluate(ID)).isEqualTo(3);
 
         // Oct 13: +10 XP → level 3 (100 XP), streak 6 = 2 × 3 → +1 heart. Oct 14: lose it. Oct 15: last heart → level 2
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 0, 3, 0, OCT_15));
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 3, 0, 3, 0, OCT_15));
         assertThat(heroes.eventsOf(ID)).extracting(HeroEvent::type, HeroEvent::onDate).containsExactly(
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, OCT_13),
                 org.assertj.core.groups.Tuple.tuple(LIFE_GAINED, OCT_13),
@@ -171,7 +175,7 @@ class HeroServiceTest {
                 List.of(new HeroDay(OCT_14, 0, 0, false, false), new HeroDay(OCT_15, 0, 0, false, false)));
 
         // Another run already moved the hero to Oct 14: this one read Oct 13
-        assertThat(new HeroWriter(heroes, usersRepository).apply(ID, OCT_13, stale, Instant.now())).isFalse();
+        assertThat(new HeroWriter(heroes, usersRepository, new InMemoryXpAwardsRepository()).apply(ID, OCT_13, 0L, stale, Instant.now())).isFalse();
 
         assertThat(heroes.states.get(ID).lastEvaluatedOn()).isEqualTo(OCT_14);
         assertThat(heroes.eventsOf(ID)).isEmpty();
@@ -186,6 +190,7 @@ class HeroServiceTest {
 
     @Test
     void restDaysUseTheMaskThatAppliedOnEachDay() {
+        ledger.insert(ID, "REST_DAYS_SET", 10, Instant.EPOCH); // this test is about the days, not the award
         // Wednesday was the rest day until Oct 14; from Oct 15 it's Thursday
         user.setRestDays((short) RestDays.toMask(Set.of(DayOfWeek.THURSDAY)));
         user.setRestDaysPrevious((short) RestDays.toMask(Set.of(DayOfWeek.WEDNESDAY)));
@@ -200,6 +205,7 @@ class HeroServiceTest {
 
     @Test
     void aChangeMadeTodayDoesNotApplyToTheDaysBeingSettled() {
+        ledger.insert(ID, "REST_DAYS_SET", 10, Instant.EPOCH); // this test is about the days, not the award
         user.setRestDays((short) RestDays.toMask(Set.of(DayOfWeek.THURSDAY))); // set on Oct 16, applies from Oct 17
         user.setRestDaysPrevious((short) 0);
         user.setRestDaysFrom(LocalDate.of(2026, 10, 17));
@@ -277,5 +283,68 @@ class HeroServiceTest {
         assertThat(serviceAt("2026-11-02T13:59:00Z").evaluate(ID)).isZero();
         assertThat(serviceAt("2026-11-02T14:00:00Z").evaluate(ID)).isEqualTo(1);
         assertThat(heroes.states.get(ID).lastEvaluatedOn()).isEqualTo(LocalDate.of(2026, 11, 1));
+    }
+
+    @Test
+    void aSettledDayCarriesItsKindsAndADayWithoutOneHasNone() {
+        Map<LocalDate, DayCounts> counts = Map.of(OCT_13, new DayCounts(2, 0, new ContributionKinds(1, 0, 1, 0)),
+                OCT_14, new DayCounts(3, 0));
+
+        List<HeroDay> days = HeroService.heroDays(List.of(OCT_13, OCT_14, OCT_15), counts, user, ZoneOffset.UTC);
+
+        assertThat(days.get(0).kinds().variety()).isEqualTo(2);
+        assertThat(days.get(0).active()).isTrue();
+        assertThat(days.get(1).kinds()).isEqualTo(ContributionKinds.NONE); // active from the calendar total, variety 0
+        assertThat(days.get(1).active()).isTrue();
+        assertThat(days.get(2).kinds()).isEqualTo(ContributionKinds.NONE); // no row at all
+    }
+
+    // --- awards (spec 001) ---
+
+    @Test
+    void anEvaluationPaysTheAwardsTheStoredFactsAlreadyEarnedOnceAndQuietly() {
+        user.setPublicProfile(true);
+        user.setAlertsEnabled(true);
+        heroes.states.put(ID, new HeroState(1, 0, 3, 0, OCT_14));
+        HeroService service = serviceAt("2026-10-16T09:00:00Z");
+
+        service.evaluate(ID); // Oct 15 is due (active): +10 XP, plus ARENA_ON 40 and ALERTS_ON 20 from the backfill
+        service.evaluate(ID); // nothing due, nothing unpaid
+
+        assertThat(ledger.findTypes(ID)).containsExactlyInAnyOrder("ARENA_ON", "ALERTS_ON");
+        assertThat(heroes.eventsOf(ID)).filteredOn(e -> e.type() == HeroEventType.XP_BONUS).hasSize(2);
+    }
+
+    @Test
+    void anAwardPaidBeforeTheSettleDoesNotMakeTheSettleLoseOrOverwriteIt() {
+        user.setPublicProfile(true);
+        active(OCT_15);
+        heroes.states.put(ID, new HeroState(1, 0, 3, 0, OCT_14));
+
+        assertThat(serviceAt("2026-10-16T09:00:00Z").evaluate(ID)).isEqualTo(1);
+
+        // 40 (award) + 10 (the day) = 50: level 2 with 0 over; the settle kept the award's XP
+        HeroState state = heroes.states.get(ID);
+        assertThat(state.level()).isEqualTo(2);
+        assertThat(state.xp()).isZero();
+        assertThat(state.lastEvaluatedOn()).isEqualTo(OCT_15);
+    }
+
+    @Test
+    void theSyncsFactsPayTheFirstPrAndTheFirstReview() {
+        heroes.states.put(ID, new HeroState(1, 0, 3, 0, OCT_14));
+        HeroService service = serviceAt("2026-10-16T09:00:00Z");
+
+        assertThat(service.payAwards(ID, true, true)).isEqualTo(2);
+        assertThat(service.payAwards(ID, true, true)).isZero();
+
+        assertThat(ledger.findTypes(ID)).containsExactlyInAnyOrder("FIRST_MERGED_PR", "FIRST_REVIEW");
+    }
+
+    @Test
+    void anAwardFailureNeverReachesTheCaller() {
+        // no hero row: the writer answers NO_HERO and records nothing; a broken user lookup is swallowed too
+        assertThat(serviceAt("2026-10-16T09:00:00Z").payAwards(ID, false, false)).isZero();
+        assertThat(serviceAt("2026-10-16T09:00:00Z").payAwards(999_999L, false, false)).isZero();
     }
 }

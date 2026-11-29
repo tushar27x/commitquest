@@ -1,0 +1,20 @@
+# Contribution kinds for one local day (spec 001): the contribution calendar only gives a total per day, and the hero's
+# XP v3 needs to know which kinds of work a day held. Counters only, no nodes: one cheap call per day.
+# - viewer: the token's owner, i.e. the user.
+# - contributionsCollection(from, to): has no privacy filter, the same known limit as the calendar (AGENTS.md
+#   "Private repos"): with a `repo` token the counts can include private work, and only the counts are kept.
+query DayContributions($from: DateTime!, $to: DateTime!) {
+  rateLimit {
+    cost
+    remaining
+    resetAt
+  }
+  viewer {
+    contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions
+      totalPullRequestContributions
+      totalPullRequestReviewContributions
+      totalIssueContributions
+    }
+  }
+}

@@ -2,6 +2,7 @@ package com.tushar27x.insightshub.user;
 
 import com.tushar27x.insightshub.entity.Users;
 import com.tushar27x.insightshub.error.TooManyRequestsException;
+import com.tushar27x.insightshub.hero.HeroService;
 import com.tushar27x.insightshub.hero.RestDays;
 import com.tushar27x.insightshub.repository.UsersRepository;
 import com.tushar27x.insightshub.sync.SyncService;
@@ -33,14 +34,16 @@ public class PreferencesService {
     private final PreferencesWriter writer;
     private final SyncService syncService;
     private final PrivateProperties properties;
+    private final HeroService heroService;
     private final Clock clock;
 
     public PreferencesService(UsersRepository usersRepository, PreferencesWriter writer, SyncService syncService,
-                              PrivateProperties properties, Clock clock) {
+                              PrivateProperties properties, HeroService heroService, Clock clock) {
         this.usersRepository = usersRepository;
         this.writer = writer;
         this.syncService = syncService;
         this.properties = properties;
+        this.heroService = heroService;
         this.clock = clock;
     }
 
@@ -59,6 +62,14 @@ public class PreferencesService {
      * @throws com.tushar27x.insightshub.github.GitHubApiException 502: GitHub failed during the resync; nothing was changed
      */
     public Optional<Preferences> update(long userId, Preferences preferences) {
+        Optional<Preferences> saved = save(userId, preferences);
+        // the one-time XP for the Arena, alerts and rest days (spec 001): paid once from what is stored now, and a
+        // failure never fails the save (HeroService.payAwards logs it; the next hero evaluation pays it)
+        saved.ifPresent(p -> heroService.payAwards(userId, false, false));
+        return saved;
+    }
+
+    private Optional<Preferences> save(long userId, Preferences preferences) {
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             Optional<Users> found = usersRepository.findById(userId);
             if (found.isEmpty()) {

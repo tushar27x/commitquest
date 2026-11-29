@@ -1,5 +1,6 @@
 package com.tushar27x.insightshub.it;
 
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.github.model.GitHubUser.ContributionDay;
 import com.tushar27x.insightshub.repository.DailyContributionsRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,47 @@ class DailyContributionsRepositoryIT {
     void freshUser() {
         jdbc.update("DELETE FROM v2.users WHERE github_id = ?", USER);
         jdbc.update("INSERT INTO v2.users (github_id, login) VALUES (?, 'it-user')", USER);
+    }
+
+    @Test
+    void kindCountsAreStoredReadBackAndOverwritten() {
+        repository.upsertKindCounts(USER, Map.of(MON, new ContributionKinds(1, 0, 1, 0)));
+        assertThat(repository.findCounts(USER, MON, TUE).get(MON).kinds()).isEqualTo(new ContributionKinds(1, 0, 1, 0));
+
+        repository.upsertKindCounts(USER, Map.of(MON, new ContributionKinds(3, 1, 0, 0)));
+        assertThat(repository.findCounts(USER, MON, TUE).get(MON).kinds()).isEqualTo(new ContributionKinds(3, 1, 0, 0));
+        assertThat(rows()).isEqualTo(1);
+    }
+
+    @Test
+    void theCalendarAndBranchUpsertsDoNotZeroTheKinds() {
+        repository.upsertKindCounts(USER, Map.of(MON, new ContributionKinds(1, 0, 1, 0)));
+
+        repository.upsertCalendarCounts(USER, List.of(new ContributionDay(MON, 2)));
+        repository.upsertBranchCounts(USER, Map.of(MON, 4));
+
+        DailyContributionsRepository.DayCounts day = repository.findCounts(USER, MON, MON).get(MON);
+        assertThat(day.calendarCount()).isEqualTo(2);
+        assertThat(day.branchCommitCount()).isEqualTo(4);
+        assertThat(day.kinds()).isEqualTo(new ContributionKinds(1, 0, 1, 0));
+    }
+
+    @Test
+    void theKindUpsertLeavesTheCalendarAndBranchCountsAlone() {
+        repository.upsertCalendarCounts(USER, List.of(new ContributionDay(MON, 2)));
+        repository.upsertBranchCounts(USER, Map.of(MON, 4));
+
+        repository.upsertKindCounts(USER, Map.of(MON, new ContributionKinds(0, 0, 0, 1)));
+
+        assertThat(calendarCount(MON)).isEqualTo(2);
+        assertThat(branchCount(MON)).isEqualTo(4);
+    }
+
+    @Test
+    void aDayWithoutKindsReadsAsUnknownZeros() {
+        repository.upsertCalendarCounts(USER, List.of(new ContributionDay(MON, 2)));
+
+        assertThat(repository.findCounts(USER, MON, MON).get(MON).kinds()).isEqualTo(ContributionKinds.NONE);
     }
 
     @Test

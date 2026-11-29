@@ -1,6 +1,8 @@
 package com.tushar27x.insightshub.github;
 
 import com.tushar27x.insightshub.github.model.BranchActivityData;
+import com.tushar27x.insightshub.github.model.ContributionKinds;
+import com.tushar27x.insightshub.github.model.DayContributionsData;
 import com.tushar27x.insightshub.github.model.GitHubUser.Connection;
 import com.tushar27x.insightshub.github.model.GitHubUser.TotalCount;
 import com.tushar27x.insightshub.github.model.GraphQlResponse;
@@ -52,18 +54,25 @@ public class GitHubGraphQlClient {
             new ParameterizedTypeReference<>() {
             };
 
+    private static final ParameterizedTypeReference<GraphQlResponse<DayContributionsData>> KINDS_RESPONSE =
+            new ParameterizedTypeReference<>() {
+            };
+
     private final RestClient gitHubRestClient;
     private final String userInsightsQuery;
     private final String branchActivityQuery;
+    private final String dayContributionsQuery;
     private final Clock clock;
 
     public GitHubGraphQlClient(RestClient gitHubRestClient,
                                @Value("classpath:graphql/user-insights.graphql") Resource userInsightsQuery,
                                @Value("classpath:graphql/branch-activity.graphql") Resource branchActivityQuery,
+                               @Value("classpath:graphql/day-contributions.graphql") Resource dayContributionsQuery,
                                Clock clock) {
         this.gitHubRestClient = gitHubRestClient;
         this.userInsightsQuery = read(userInsightsQuery);
         this.branchActivityQuery = read(branchActivityQuery);
+        this.dayContributionsQuery = read(dayContributionsQuery);
         this.clock = clock;
     }
 
@@ -137,6 +146,25 @@ public class GitHubGraphQlClient {
         }
         logRateLimit("for the branch scan", data.rateLimit());
         return countBranchCommits(data, since);
+    }
+
+    /**
+     * Contribution kinds for one window (a local day): the four {@code total*Contributions} counters of the token's
+     * owner (graphql/day-contributions.graphql). One call, counters only.
+     */
+    public ContributionKinds countKinds(String token, Instant since, Instant until) {
+        if (!since.isBefore(until)) {
+            throw new IllegalArgumentException("'since' must be before 'until'");
+        }
+        Map<String, Object> variables = Map.of("from", since.toString(), "to", until.toString());
+        ResponseEntity<GraphQlResponse<DayContributionsData>> response = post(token, dayContributionsQuery, variables,
+                KINDS_RESPONSE, "the contribution kinds");
+        DayContributionsData data = unwrap(response.getBody(), "the contribution kinds");
+        if (data.viewer() == null || data.viewer().contributionsCollection() == null) {
+            throw new GitHubApiException("GitHub returned no contributions for the contribution kinds");
+        }
+        logRateLimit("for the contribution kinds", data.rateLimit());
+        return data.kinds();
     }
 
     static int countBranchCommits(BranchActivityData data, Instant since) {

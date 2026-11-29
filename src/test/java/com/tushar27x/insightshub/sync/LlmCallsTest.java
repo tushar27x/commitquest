@@ -73,6 +73,7 @@ class LlmCallsTest {
         InsightsEngine engine = mock(InsightsEngine.class);
         when(engine.calculate(any(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(AiTestData.insights());
         BranchScanner branchScanner = mock(BranchScanner.class);
+        KindScanner kindScanner = mock(KindScanner.class);
         when(branchScanner.scan(any(), any(), any(), any(), anyBoolean())).thenReturn(Map.of());
         RateLimiter rateLimiter = mock(RateLimiter.class);
         when(rateLimiter.tryAcquire("sync:global", GLOBAL)).thenReturn(new Decision(true, 30, 29, Duration.ZERO));
@@ -80,8 +81,8 @@ class LlmCallsTest {
         AiProperties aiProperties = new AiProperties(null, null, Duration.ofSeconds(5), null);
         AiInsightsService ai = new AiInsightsService(new AiReviewer(FakeChatModel.chain(model)), executor, aiProperties);
         return new SyncService(usersRepository, cipher, gitHub, engine, ai, writer, mock(ActivityWriter.class),
-                branchScanner, JsonMapper.builder().build(), Clock.fixed(NOW, ZoneOffset.UTC),
-                new SyncProperties(Duration.ofMinutes(10), 4, 2), rateLimiter,
+                branchScanner, kindScanner, JsonMapper.builder().build(), Clock.fixed(NOW, ZoneOffset.UTC),
+                new SyncProperties(Duration.ofMinutes(10), 4, 2, 2), rateLimiter,
                 new RateLimitProperties(true, Map.of(RateLimitProperties.SYNC_GLOBAL, GLOBAL)), mock(HeroService.class),
                 aiProperties);
     }

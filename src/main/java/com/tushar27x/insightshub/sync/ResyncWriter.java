@@ -29,6 +29,7 @@ public class ResyncWriter {
         activityWriter.writeCalendarInFull(userId, resync.calendar());
         // private counts must not survive turning off: when private is off now, every stored branch count is replaced
         activityWriter.replaceBranchCounts(userId, resync.branchCounts(), !resync.includePrivate());
+        activityWriter.writeKindCounts(userId, resync.kinds());
         if (resync.texts() != null) {
             insightsWriter.save(userId, resync.stats(), resync.result(), resync.texts(), resync.at());
         } else {

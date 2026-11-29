@@ -10,6 +10,7 @@ import com.tushar27x.insightshub.entity.GitHubScopes;
 import com.tushar27x.insightshub.github.GitHubAuthException;
 import com.tushar27x.insightshub.github.GitHubScopeException;
 import com.tushar27x.insightshub.github.GitHubGraphQlClient;
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.github.model.GitHubUser;
 import com.tushar27x.insightshub.github.model.GitHubUser.ContributionDay;
 import com.tushar27x.insightshub.github.model.UserInsightsData;
@@ -74,6 +75,7 @@ public class SyncService {
     private final InsightsWriter writer;
     private final ActivityWriter activityWriter;
     private final BranchScanner branchScanner;
+    private final KindScanner kindScanner;
     private final JsonMapper jsonMapper;
     private final Clock clock;
     private final SyncProperties properties;
@@ -85,7 +87,7 @@ public class SyncService {
 
     public SyncService(UsersRepository usersRepository, TokenCipher tokenCipher, GitHubGraphQlClient gitHub,
                        InsightsEngine engine, AiInsightsService ai, InsightsWriter writer,
-                       ActivityWriter activityWriter, BranchScanner branchScanner, JsonMapper jsonMapper,
+                       ActivityWriter activityWriter, BranchScanner branchScanner, KindScanner kindScanner, JsonMapper jsonMapper,
                        Clock clock, SyncProperties properties, RateLimiter rateLimiter,
                        RateLimitProperties rateLimits, HeroService heroService, AiProperties aiProperties) {
         this.usersRepository = usersRepository;
@@ -96,6 +98,7 @@ public class SyncService {
         this.writer = writer;
         this.activityWriter = activityWriter;
         this.branchScanner = branchScanner;
+        this.kindScanner = kindScanner;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
         this.properties = properties;
@@ -193,7 +196,7 @@ public class SyncService {
             writer.saveKeepingTexts(userId, stats, result, clock.instant());
         }
         resyncDone(user);
-        seedHeroQuietly(user);
+        seedHeroQuietly(user, data, activity);
         log.info("Sync for '{}' done in {} ms: {}, {} activity days written, branch scan {}, AI texts {}",
                 user.getLogin(), (System.nanoTime() - start) / 1_000_000, result.archetype(), activity.days(),
                 activity.branchCounts(), firstTexts ? "written (first sync or class change)" : "kept");
@@ -250,7 +253,7 @@ public class SyncService {
             outcome = DailyOutcome.UNCHANGED;
         }
         resyncDone(user);
-        seedHeroQuietly(user);
+        seedHeroQuietly(user, data, activity);
         log.info("Daily insights refresh for '{}' done in {} ms: {}, {} activity days written, branch scan {}, "
                         + "AI texts {}, token obtained {}", user.getLogin(), (System.nanoTime() - start) / 1_000_000,
                 result.archetype(), activity.days(), activity.branchCounts(),
@@ -313,6 +316,7 @@ public class SyncService {
                 fetched.scopeLost());
         log.info("Activity refresh for '{}': {} days written, branch scan {}, token obtained {}", user.getLogin(),
                 activity.days(), activity.branchCounts(), obtained(user)); // B43: which token worked
+        payFirsts(userId, fetched.data().user(), activity); // the hero exists here: the hero job only refreshes heroes
         return SyncOutcome.SYNCED;
     }
 
@@ -422,7 +426,9 @@ public class SyncService {
         } else if (!branchCounts.isEmpty()) {
             activityWriter.writeBranchCounts(userId, branchCounts);
         }
-        return new Activity(days, branchCounts);
+        Map<LocalDate, ContributionKinds> kinds = kindScanner.scan(token, zone);
+        activityWriter.writeKindCounts(userId, kinds);
+        return new Activity(days, branchCounts, kinds);
     }
 
     /** B11: a full sync is done, so an owed resync is paid. */
@@ -461,7 +467,14 @@ public class SyncService {
      */
     public record PreparedResync(long userId, boolean includePrivate, boolean scopeLost,
                                  List<ContributionDay> calendar, Map<LocalDate, Integer> branchCounts,
-                                 Map<String, Object> stats, InsightsResult result, AiInsights texts, Instant at) {
+                                 Map<String, Object> stats, InsightsResult result, AiInsights texts, Instant at,
+                                 Map<LocalDate, ContributionKinds> kinds) {
+
+        public PreparedResync(long userId, boolean includePrivate, boolean scopeLost, List<ContributionDay> calendar,
+                              Map<LocalDate, Integer> branchCounts, Map<String, Object> stats, InsightsResult result,
+                              AiInsights texts, Instant at) {
+            this(userId, includePrivate, scopeLost, calendar, branchCounts, stats, result, texts, at, Map.of());
+        }
     }
 
     /**
@@ -489,12 +502,13 @@ public class SyncService {
         List<ContributionDay> calendar = InsightsEngine.sortedDays(contributions(data.user()));
         Map<LocalDate, Integer> branchCounts = branchScanner.scan(token, nodeId(data.user()), calendar,
                 HeroService.zoneOf(user.getTimezone()), fetched.includePrivate());
+        Map<LocalDate, ContributionKinds> kinds = kindScanner.scan(token, HeroService.zoneOf(user.getTimezone()));
         InsightsResult result = engine.calculate(data.user(), fetched.includePrivate())
                 .playing(user.getChosenArchetype());
         Map<String, Object> stats = jsonMapper.convertValue(result.stats(), MAP);
         AiInsights texts = writer.storedTexts(userId).hasTexts() ? null : ai.generate(user.getLogin(), result);
         return Optional.of(new PreparedResync(userId, fetched.includePrivate(), fetched.scopeLost(), calendar,
-                branchCounts, stats, result, texts, clock.instant()));
+                branchCounts, stats, result, texts, clock.instant(), kinds));
     }
 
     /** After a committed {@link PreparedResync}: a new user's hero is created from the activity just written. */
@@ -504,14 +518,40 @@ public class SyncService {
 
     /** A new user's hero is created from the activity just written. Its failure mustn't fail the sync: the next one retries. */
     private void seedHeroQuietly(Users user) {
+        seedHeroQuietly(user, null, null);
+    }
+
+    /**
+     * The same, then the one-time awards the sync can see: a merged PR and a review (from the year's totals and the
+     * refreshed days' kinds). The hero must exist first, so this comes after the seed. Never fails the sync.
+     */
+    private void seedHeroQuietly(Users user, UserInsightsData data, Activity activity) {
         try {
             heroService.seedIfMissing(user.getGithubId());
         } catch (RuntimeException e) {
             log.error("Creating the hero for '{}' failed; the next sync retries", user.getLogin(), e);
+            return;
+        }
+        if (data != null) {
+            payFirsts(user.getGithubId(), data.user(), activity);
         }
     }
 
-    private record Activity(int days, Map<LocalDate, Integer> branchCounts) {
+    private void payFirsts(long userId, GitHubUser gitHubUser, Activity activity) {
+        boolean merged = gitHubUser != null && gitHubUser.hasMergedPullRequest();
+        boolean reviewed = activity != null && activity.reviewSeen()
+                || gitHubUser != null && gitHubUser.contributionsCollection() != null
+                && gitHubUser.contributionsCollection().reviews() > 0;
+        if (merged || reviewed) {
+            heroService.payAwards(userId, merged, reviewed);
+        }
+    }
+
+    private record Activity(int days, Map<LocalDate, Integer> branchCounts, Map<LocalDate, ContributionKinds> kinds) {
+
+        boolean reviewSeen() {
+            return kinds.values().stream().anyMatch(day -> day.reviews() > 0);
+        }
     }
 
     private static GitHubUser.ContributionsCollection contributions(GitHubUser gitHubUser) {

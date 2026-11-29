@@ -97,8 +97,8 @@ class DigestIT {
             jdbc.update("""
                     INSERT INTO v2.users (github_id, login, email, timezone, alerts_enabled)
                     VALUES (?, ?, ?, 'Asia/Kolkata', ?)""", id, "it-digest-" + id, "it" + id + "@example.test", id == USER);
-            jdbc.update("INSERT INTO v2.hero_state (user_id, level, xp, lives, streak, last_evaluated_on) "
-                    + "VALUES (?, 3, 20, 1, 0, ?)", id, YESTERDAY);
+            jdbc.update("INSERT INTO v2.hero_state (user_id, level, peak_level, xp, lives, streak, last_evaluated_on) "
+                    + "VALUES (?, 3, 3, 20, 1, 0, ?)", id, YESTERDAY);
             event(id, "RESTED", YESTERDAY.minusDays(1), "{}");
             event(id, "LIFE_LOST", YESTERDAY, "{\"lives\": 1, \"reason\": \"NO_ACTIVITY\"}");
             event(id, "LEVEL_UP", YESTERDAY.minusDays(10), "{\"from\": 2, \"to\": 3}"); // stale

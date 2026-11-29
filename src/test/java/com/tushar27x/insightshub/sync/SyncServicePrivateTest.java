@@ -63,6 +63,7 @@ class SyncServicePrivateTest {
     private final InsightsWriter writer = mock(InsightsWriter.class);
     private final ActivityWriter activityWriter = mock(ActivityWriter.class);
     private final BranchScanner branchScanner = mock(BranchScanner.class);
+    private final KindScanner kindScanner = mock(KindScanner.class);
     private final RateLimiter rateLimiter = mock(RateLimiter.class);
     private final HeroService heroService = mock(HeroService.class);
     private SyncService service;
@@ -70,9 +71,9 @@ class SyncServicePrivateTest {
 
     @BeforeEach
     void setUp() {
-        service = new SyncService(usersRepository, cipher, gitHub, engine, ai, writer, activityWriter, branchScanner,
+        service = new SyncService(usersRepository, cipher, gitHub, engine, ai, writer, activityWriter, branchScanner, kindScanner,
                 JsonMapper.builder().build(), Clock.fixed(NOW, ZoneOffset.UTC),
-                new SyncProperties(Duration.ofMinutes(10), 4, 2), rateLimiter,
+                new SyncProperties(Duration.ofMinutes(10), 4, 2, 2), rateLimiter,
                 new RateLimitProperties(true, Map.of()), heroService,
                 new AiProperties(null, null, Duration.ofSeconds(90), null));
         user = new Users(ID, "octocat");

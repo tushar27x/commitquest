@@ -90,6 +90,7 @@ insightshub:
     cron: "0 0/30 * * * *"  # activity refresh of every user every 30 min (on the hour and half past), in UTC; the LLM only when the data moved (insightshub.ai.regenerate) (Spring cron: sec min hour day month weekday; "-" = off)
     concurrency: 4  # users refreshed at once by the daily job (GitHub on each user's own token + DB writes)
     branch-scan-days: 2  # today and yesterday: days the calendar shows as empty get a branch scan
+    kind-days: 2  # today and yesterday get their contribution kinds (commit, PR, review, issue counts), one GitHub call each; older days stay unknown
   hero:
     cron: "0 5 * * * *"  # hourly, 5 past, in UTC: settles each hero's days from 06:00 local ("-" = off)
     concurrency: 4  # heroes refreshed (GitHub, the user's own token) and settled at once

@@ -15,11 +15,14 @@ import java.time.Duration;
  * @param concurrency    how many users the daily insights refresh runs at once (GitHub on each user's own token +
  *                       DB writes); its LLM calls have their own, lower cap ({@code insightshub.ai.regenerate.concurrency})
  * @param branchScanDays how many days, up to today, the branch scan checks for commits the calendar misses
+ * @param kindDays       how many days, up to today, get their contribution kinds (commit, PR, review, issue counts)
+ *                       fetched on every refresh; older days keep zeros, meaning unknown
  */
 @ConfigurationProperties(prefix = "insightshub.sync")
 public record SyncProperties(@DefaultValue("10m") Duration minInterval,
                              @DefaultValue("4") int concurrency,
-                             @DefaultValue("2") int branchScanDays) {
+                             @DefaultValue("2") int branchScanDays,
+                             @DefaultValue("2") int kindDays) {
 
     public SyncProperties {
         if (concurrency < 1) {
@@ -27,6 +30,9 @@ public record SyncProperties(@DefaultValue("10m") Duration minInterval,
         }
         if (branchScanDays < 0) {
             throw new IllegalArgumentException("insightshub.sync.branch-scan-days must not be negative");
+        }
+        if (kindDays < 0) {
+            throw new IllegalArgumentException("insightshub.sync.kind-days must not be negative");
         }
     }
 }

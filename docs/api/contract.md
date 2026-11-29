@@ -85,6 +85,7 @@ Returns 200 with `fixtures/hero.json`. Before the first sync, 404 (the hero is c
 | Field | Type | Notes |
 |---|---|---|
 | `level`, `xp`, `xp_for_next` | int | `xp` is progress inside the current level. `xp_for_next = 50 × level` |
+| `peak_level` | int | The highest level the hero ever reached, `>= level` (spec 001). It rises with a level-up and a level-down never lowers it, so gear (#90) follows it. The level badge and the Arena still show `level`. Existing heroes got `peak_level = level` when it was introduced |
 | `lives`, `max_lives` | int | `max_lives` is always 3 |
 | `streak` | int | Consecutive active days. Rest days pause it |
 | `streak_for_next_life` | int | 3. The UI shows "N more active days wins a heart back" as `3 - (streak % 3)` when `lives < 3` |
@@ -102,7 +103,7 @@ Returns 200 with `fixtures/hero.json`. Before the first sync, 404 (the hero is c
 ### `GET /api/user/hero/events?days=30` (JWT)
 Returns 200 with `fixtures/hero-events.json`: `{ events: [{type, on_date, details}], xp_days: [{on_date, xp, streak}] }`, newest last.
 
-- Event types: `LIFE_LOST LIFE_GAINED LEVEL_UP LEVEL_DOWN FAINTED RESTED CLASS_CHANGED`.
+- Event types: `LIFE_LOST LIFE_GAINED LEVEL_UP LEVEL_DOWN FAINTED RESTED CLASS_CHANGED XP_BONUS`. Clients must render a type they do not know as a generic line (new types are additive).
 - `days` is between 1 and 90, default 30. The window is `today − days … today` in the user's zone (30 on Friday 16 Oct → 16 Sep … 16 Oct). Outside 1–90 → validation 400 with `errors[{field: "days"}]`; not a number → Spring's own 400.
 - 404 before the first sync, like `GET /hero`.
 - `xp_days` has **one row per settled day** in the window, oldest first, up to `last_evaluated_on`. `xp` is the XP that day gave (10 or 0), and `streak` is the streak after it. Inactive days have `xp: 0, streak: 0`; rest days have `xp: 0` and keep the paused streak. Days before sign-up (seeded on first login) have no rows.
@@ -114,6 +115,7 @@ Returns 200 with `fixtures/hero-events.json`: `{ events: [{type, on_date, detail
 | `LIFE_GAINED` | `{lives, streak}` |
 | `LEVEL_UP`, `LEVEL_DOWN` | `{from, to}` |
 | `FAINTED`, `RESTED` | `{}` |
+| `XP_BONUS` | `{type, xp}`: a one-time award was paid (spec 001). `type` is `ARENA_ON`, `ALERTS_ON`, `CLASS_CONFIRMED`, `REST_DAYS_SET`, `FIRST_MERGED_PR` or `FIRST_REVIEW`; `xp` is what it paid (40, 20, 15, 10, 25, 25). Each is paid once per user, ever. XP from an award is **not** in `xp_days` (those rows are the daily XP). If it crossed a level the same day also has a `LEVEL_UP` |
 | `CLASS_CHANGED` | `{from, to, chosen}`: `from` and `to` are `class.current` before and after, `chosen` is the new stored value (`CLASS` or `null`). Pinning the class you already follow has `from == to` (show "Pinned <CLASS>") |
 
 - The fixture is a 30-day story (`2026-09-16` to `2026-10-15`) that ends exactly in `hero.json`'s state; `lib/api/fixtures.test.ts` checks it against the rules above.
@@ -133,7 +135,7 @@ Body: `{ "archetype": "ROGUE" }`, or `{ "archetype": null }` to go back to follo
 - `detail` texts (for logs; the UI branches on status): 409 "ROGUE isn't qualified: it scores 33, and a class needs 40 or the top score"; 429 "The class was changed recently; it can change again at <instant>".
 - Every real change starts the 7-day cooldown, including a change to `null` and **pinning** the class you already follow (`chosen` null → the current top class): the stored value changes, so it emits `CLASS_CHANGED` with `from == to`. The UI offers that as "PIN <CLASS>" rather than "BECOME <CLASS>".
 - Qualification is checked against the latest scores, only at switch time: a chosen class that later drops below 40 is kept (`class.scored` then suggests the new top class).
-- The change emits `CLASS_CHANGED` on the user's local today (details above). Level, XP, lives and streak don't change.
+- The change emits `CLASS_CHANGED` on the user's local today (details above). Level, XP, lives and streak don't change, with one exception: the first successful request of a user's life (a pick, the same class again, or going back to the top score) also pays the one-time `CLASS_CONFIRMED` award (+15 XP, an `XP_BONUS` event, and a `LEVEL_UP` if it crossed a level), and the returned hero already includes it.
 - Two racing PUTs: one wins (compare-and-set on `archetype_changed_at`). The loser re-reads the user: a 200 no-op if the winner stored the same class, otherwise 429 with `Retry-After` from the winner's change.
 
 ### `GET /api/user/preferences` · `PUT /api/user/preferences` (JWT)

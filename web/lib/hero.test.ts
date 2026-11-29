@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { HeroEvent } from "./api/types";
 import heroFixture from "../public/fixtures/hero.json";
 import eventsFixture from "../public/fixtures/hero-events.json";
 import variantsFixture from "../public/fixtures/hero-variants.json";
@@ -83,6 +84,29 @@ describe("recentLog", () => {
       "2026-10-16",
     );
     expect(log.map((e) => e.text)).toEqual(["Reached LV 8!", "+10 XP. Streak 2."]);
+  });
+
+  it("shows a one-time award as a line of its own, and a type it doesn't know plainly (spec 001)", () => {
+    const log = recentLog(
+      {
+        events: [
+          { type: "XP_BONUS", on_date: "2026-10-15", details: { type: "ARENA_ON", xp: 40 } },
+          { type: "XP_BONUS", on_date: "2026-10-15", details: { type: "SOMETHING_NEW", xp: 5 } },
+          { type: "XP_BONUS", on_date: "2026-10-15", details: {} },
+          { type: "FUTURE_EVENT", on_date: "2026-10-15", details: {} } as unknown as HeroEvent,
+        ],
+        xp_days: [{ on_date: "2026-10-15", xp: 10, streak: 3 }],
+      },
+      "2026-10-16",
+      5,
+    );
+    expect(log.map((e) => e.text)).toEqual([
+      "Something happened.",
+      "Bonus XP.",
+      "+5 XP.",
+      "+40 XP: you joined the Arena.",
+      "+10 XP. Streak 3.",
+    ]);
   });
 
   it("skips 0-XP days: their events tell them (B4 lists every settled day)", () => {

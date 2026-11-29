@@ -154,7 +154,7 @@ class ApiContractIT {
         }
         assertThat(errors).isEmpty();
         assertThat(types).containsExactlyInAnyOrder("LIFE_LOST", "LIFE_GAINED", "LEVEL_UP", "LEVEL_DOWN", "FAINTED",
-                "RESTED", "CLASS_CHANGED");
+                "RESTED", "CLASS_CHANGED", "XP_BONUS");
 
         // Newest last; one xp_days row per settled day, ending at last_evaluated_on.
         List<String> eventDates = events.get("events").valueStream().map(e -> e.get("on_date").stringValue()).toList();
@@ -533,6 +533,7 @@ class ApiContractIT {
             case "LIFE_GAINED" -> Set.of("lives", "streak");
             case "LEVEL_UP", "LEVEL_DOWN" -> Set.of("from", "to");
             case "CLASS_CHANGED" -> Set.of("from", "to", "chosen");
+            case "XP_BONUS" -> Set.of("type", "xp");
             default -> Set.of();
         };
         List<String> errors = new ArrayList<>();

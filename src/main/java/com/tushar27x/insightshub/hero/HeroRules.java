@@ -59,6 +59,7 @@ public final class HeroRules {
         }
 
         int level = state.level();
+        int peak = state.peakLevel();
         int xp = state.xp();
         int lives = state.lives();
         int streak = state.streak();
@@ -72,6 +73,7 @@ public final class HeroRules {
                 xp -= xpForNext(level);
                 events.add(new HeroEvent(HeroEventType.LEVEL_UP, day.date(), Map.of("from", level, "to", level + 1)));
                 level++;
+                peak = Math.max(peak, level);
             }
             streak++;
             if (streak % STREAK_FOR_LIFE == 0 && lives < MAX_LIVES) {
@@ -95,7 +97,30 @@ public final class HeroRules {
                 lives = MAX_LIVES;
             }
         }
-        return new DayResult(new HeroState(level, xp, lives, streak, day.date()), List.copyOf(events), xpGained);
+        return new DayResult(new HeroState(level, peak, xp, lives, streak, day.date()), List.copyOf(events), xpGained);
+    }
+
+    /**
+     * Adds XP outside a day's settling (a one-time award): crosses as many levels as the XP pays for, one
+     * {@code LEVEL_UP} each on {@code date}, and raises the peak. Everything else in the state, including
+     * {@code lastEvaluatedOn}, stays as it was.
+     */
+    public static XpGain addXp(HeroState state, int xpToAdd, LocalDate date) {
+        if (xpToAdd < 0) {
+            throw new IllegalArgumentException("XP to add can't be negative, was " + xpToAdd);
+        }
+        int level = state.level();
+        int peak = state.peakLevel();
+        int xp = state.xp() + xpToAdd;
+        List<HeroEvent> levelUps = new ArrayList<>();
+        while (xp >= xpForNext(level)) {
+            xp -= xpForNext(level);
+            levelUps.add(new HeroEvent(HeroEventType.LEVEL_UP, date, Map.of("from", level, "to", level + 1)));
+            level++;
+            peak = Math.max(peak, level);
+        }
+        return new XpGain(new HeroState(level, peak, xp, state.lives(), state.streak(), state.lastEvaluatedOn()),
+                List.copyOf(levelUps));
     }
 
     /** Catch-up: settles the days in order, skipping those already settled. */
@@ -152,6 +177,10 @@ public final class HeroRules {
             streak++;
         }
         return new HeroState(level, xp, MAX_LIVES, streak, lastDay);
+    }
+
+    /** XP added outside a day: the state after it and the level-ups it caused, in order. */
+    public record XpGain(HeroState state, List<HeroEvent> levelUps) {
     }
 
     /** One settled day: the state after it, its events, and the XP it gave (for {@code xp_days}). */

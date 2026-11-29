@@ -52,6 +52,7 @@ export const HERO_EVENT_TYPES = [
   "FAINTED",
   "RESTED",
   "CLASS_CHANGED",
+  "XP_BONUS",
 ] as const;
 export type HeroEventType = (typeof HERO_EVENT_TYPES)[number];
 
@@ -165,6 +166,8 @@ export interface HeroClass {
 
 export interface Hero {
   level: number;
+  /** The highest level ever reached (`>= level`); gear follows it, so a level-down never strips items. */
+  peak_level: number;
   /** Progress inside the current level. */
   xp: number;
   /** `50 × level`. */
@@ -209,6 +212,8 @@ export interface HeroEventDetails {
   RESTED: Record<string, never>;
   /** `from`/`to` are `class.current` before and after; `from === to` when pinning the followed class (B6). */
   CLASS_CHANGED: { from: Archetype; to: Archetype; chosen: Archetype | null };
+  /** A one-time award (spec 001): `type` is `ARENA_ON`, `ALERTS_ON`, `CLASS_CONFIRMED`, `REST_DAYS_SET`, `FIRST_MERGED_PR` or `FIRST_REVIEW`. Not part of `xp_days`. */
+  XP_BONUS: { type: string; xp: number };
 }
 
 export interface XpDay {

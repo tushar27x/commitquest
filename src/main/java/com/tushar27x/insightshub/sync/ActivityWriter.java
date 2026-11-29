@@ -1,5 +1,6 @@
 package com.tushar27x.insightshub.sync;
 
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.github.model.GitHubUser.ContributionDay;
 import com.tushar27x.insightshub.repository.DailyContributionsRepository;
 import org.springframework.stereotype.Component;
@@ -56,6 +57,12 @@ public class ActivityWriter {
     @Transactional
     public void writeBranchCounts(long userId, Map<LocalDate, Integer> counts) {
         repository.upsertBranchCounts(userId, counts);
+    }
+
+    /** Sets the contribution kinds of the days the kind scan checked (a day whose call failed is not in the map). */
+    @Transactional
+    public void writeKindCounts(long userId, Map<LocalDate, ContributionKinds> kinds) {
+        repository.upsertKindCounts(userId, kinds);
     }
 
     /**

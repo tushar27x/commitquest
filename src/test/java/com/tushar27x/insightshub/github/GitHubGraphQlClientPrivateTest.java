@@ -36,7 +36,8 @@ class GitHubGraphQlClientPrivateTest {
         github = MockRestServiceServer.bindTo(builder).build();
         client = new GitHubGraphQlClient(new GitHubClientConfig().gitHubRestClient(builder),
                 new ClassPathResource("graphql/user-insights.graphql"),
-                new ClassPathResource("graphql/branch-activity.graphql"), Clock.fixed(NOW, ZoneOffset.UTC));
+                new ClassPathResource("graphql/branch-activity.graphql"),
+            new ClassPathResource("graphql/day-contributions.graphql"), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test

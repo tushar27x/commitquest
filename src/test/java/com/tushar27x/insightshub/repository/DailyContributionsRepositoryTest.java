@@ -1,5 +1,6 @@
 package com.tushar27x.insightshub.repository;
 
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.github.model.GitHubUser.ContributionDay;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -132,5 +133,24 @@ class DailyContributionsRepositoryTest {
 
         when(jdbc.queryForObject(repository.latestDateSql, LocalDate.class, ID)).thenReturn(OCT_14);
         assertThat(repository.latestDate(ID)).contains(OCT_14);
+    }
+
+    @Test
+    void upsertsTheKindCountsAndNothingElse() {
+        repository.upsertKindCounts(ID, Map.of(OCT_14, new ContributionKinds(1, 2, 3, 4)));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Object[]>> rows = ArgumentCaptor.forClass(List.class);
+        verify(jdbc).batchUpdate(eq(repository.upsertKindsSql), rows.capture());
+        assertThat(rows.getValue()).containsExactly(new Object[]{ID, OCT_14, 1, 2, 3, 4});
+        assertThat(repository.upsertKindsSql).contains("commit_count = EXCLUDED.commit_count")
+                .doesNotContain("calendar_count").doesNotContain("branch_commit_count");
+    }
+
+    @Test
+    void anEmptyKindMapWritesNothing() {
+        repository.upsertKindCounts(ID, Map.of());
+
+        verify(jdbc, never()).batchUpdate(anyString(), anyList());
     }
 }

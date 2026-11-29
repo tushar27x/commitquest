@@ -29,7 +29,7 @@ final class ContractShape {
     static final Set<String> WEEKDAYS = Set.of("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY",
             "SUNDAY");
     static final Set<String> EVENT_TYPES = Set.of("LIFE_LOST", "LIFE_GAINED", "LEVEL_UP", "LEVEL_DOWN", "FAINTED",
-            "RESTED", "CLASS_CHANGED");
+            "RESTED", "CLASS_CHANGED", "XP_BONUS");
     static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     /** ISO-8601 UTC, as the contract says for every Instant. */
     static final Pattern INSTANT = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z");

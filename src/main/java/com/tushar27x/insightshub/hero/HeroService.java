@@ -6,6 +6,7 @@ import com.tushar27x.insightshub.repository.DailyContributionsRepository;
 import com.tushar27x.insightshub.repository.DailyContributionsRepository.DayCounts;
 import com.tushar27x.insightshub.repository.HeroRepository;
 import com.tushar27x.insightshub.repository.HeroRepository.Candidate;
+import com.tushar27x.insightshub.repository.HeroRepository.StoredHero;
 import com.tushar27x.insightshub.repository.UsersRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,14 +35,16 @@ public class HeroService {
     private final HeroRepository heroes;
     private final DailyContributionsRepository activity;
     private final HeroWriter writer;
+    private final HeroAwards awards;
     private final Clock clock;
 
     public HeroService(UsersRepository usersRepository, HeroRepository heroes,
-                       DailyContributionsRepository activity, HeroWriter writer, Clock clock) {
+                       DailyContributionsRepository activity, HeroWriter writer, HeroAwards awards, Clock clock) {
         this.usersRepository = usersRepository;
         this.heroes = heroes;
         this.activity = activity;
         this.writer = writer;
+        this.awards = awards;
         this.clock = clock;
     }
 
@@ -78,11 +81,15 @@ public class HeroService {
      * @return how many days were settled: 0 if none were due, the user has no hero yet, or another run got there first
      */
     public int evaluate(long userId) {
-        Optional<HeroState> stored = heroes.findState(userId);
+        if (heroes.findState(userId).isEmpty()) {
+            return 0;
+        }
+        payAwards(userId, false, false); // before the read below: an award raises the hero's version
+        Optional<StoredHero> stored = heroes.findStored(userId);
         if (stored.isEmpty()) {
             return 0;
         }
-        HeroState state = stored.get();
+        HeroState state = stored.get().state();
         Users user = load(userId);
         ZoneId zone = zoneOf(user.getTimezone());
         Instant now = clock.instant();
@@ -93,7 +100,7 @@ public class HeroService {
 
         Map<LocalDate, DayCounts> counts = activity.findCounts(userId, due.getFirst(), due.getLast());
         CatchUp catchUp = HeroRules.evaluateDays(state, heroDays(due, counts, user, zone));
-        if (!writer.apply(userId, state.lastEvaluatedOn(), catchUp, now)) {
+        if (!writer.apply(userId, state.lastEvaluatedOn(), stored.get().version(), catchUp, now)) {
             log.info("Hero for '{}': {} to {} already settled by another run", user.getLogin(), due.getFirst(), due.getLast());
             return 0;
         }
@@ -102,6 +109,24 @@ public class HeroService {
                 user.getLogin(), catchUp.days().size(), after.lastEvaluatedOn(), after.level(), after.xp(),
                 after.lives(), after.streak(), catchUp.events().stream().map(HeroEvent::type).toList());
         return catchUp.days().size();
+    }
+
+    /**
+     * Pays the one-time awards the stored facts (settings, class) and the sync's facts say are earned and unpaid.
+     * Safe to repeat. An award never fails its caller: what is missed here is paid by the next evaluation.
+     *
+     * @param mergedPr the user has a merged pull request (from a sync; false = not known)
+     * @param reviewed the user has given a review (from a sync; false = not known)
+     * @return how many awards were paid
+     */
+    public int payAwards(long userId, boolean mergedPr, boolean reviewed) {
+        try {
+            Users user = load(userId);
+            return awards.payDue(userId, awards.factsOf(user, mergedPr, reviewed));
+        } catch (RuntimeException e) {
+            log.warn("XP awards for user {} not paid; the next evaluation retries", userId, e);
+            return 0;
+        }
     }
 
     /**
@@ -132,7 +157,7 @@ public class HeroService {
             DayCounts day = counts.getOrDefault(date, DayCounts.NONE);
             int mask = RestDays.maskOn(date, user.getRestDays(), user.getRestDaysPrevious(), user.getRestDaysFrom());
             return new HeroDay(date, day.calendarCount(), day.branchCommitCount(), RestDays.isRestDay(mask, date),
-                    signUp != null && !date.isAfter(signUp));
+                    signUp != null && !date.isAfter(signUp), day.kinds());
         }).toList();
     }
 

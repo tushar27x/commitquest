@@ -106,12 +106,66 @@ class HeroSchemaIT {
         }
     }
 
+    @Test
+    void peakLevelCanNeverBeBelowTheLevel() {
+        assertThatCode(() -> insertHeroWithPeak(5, 5)).doesNotThrowAnyException();
+        jdbc.update("DELETE FROM v2.hero_state WHERE user_id = ?", USER);
+        assertThatCode(() -> insertHeroWithPeak(5, 12)).doesNotThrowAnyException(); // a hero who dropped
+        jdbc.update("DELETE FROM v2.hero_state WHERE user_id = ?", USER);
+        assertThatThrownBy(() -> insertHeroWithPeak(5, 4)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM v2.hero_state WHERE user_id = ?", Integer.class, USER)).isZero();
+    }
+
+    @Test
+    void newHeroesStartAtVersionZero() {
+        insertHero(1, 0, 3);
+        assertThat(jdbc.queryForObject("SELECT version FROM v2.hero_state WHERE user_id = ?", Long.class, USER)).isZero();
+    }
+
+    @Test
+    void contributionKindsDefaultToZeroAndRefuseNegatives() {
+        jdbc.update("INSERT INTO v2.daily_contributions (user_id, date, calendar_count) VALUES (?, DATE '2026-10-15', 2)", USER);
+        assertThat(jdbc.queryForMap("SELECT commit_count, pull_request_count, review_count, issue_count "
+                + "FROM v2.daily_contributions WHERE user_id = ?", USER))
+                .containsEntry("commit_count", 0).containsEntry("pull_request_count", 0)
+                .containsEntry("review_count", 0).containsEntry("issue_count", 0);
+        assertThatThrownBy(() -> jdbc.update("UPDATE v2.daily_contributions SET review_count = -1 WHERE user_id = ?", USER))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void anAwardIsStoredOncePerUserAndType() {
+        String insert = "INSERT INTO v2.xp_awards (user_id, type, xp) VALUES (?, ?, ?)";
+        jdbc.update(insert, USER, "ARENA_ON", 40);
+        jdbc.update(insert, USER, "ALERTS_ON", 20);
+        assertThatThrownBy(() -> jdbc.update(insert, USER, "ARENA_ON", 40)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(insert, USER, "FIRST_REVIEW", 0)).isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("DELETE FROM v2.users WHERE github_id = ?", USER);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM v2.xp_awards WHERE user_id = ?", Integer.class, USER)).isZero();
+    }
+
+    @Test
+    void severalBonusEventsShareADayButOldTypesStillDedupe() {
+        String insert = "INSERT INTO v2.hero_events (user_id, type, on_date, ref) VALUES (?, ?, DATE '2026-10-14', ?)";
+        jdbc.update(insert, USER, "XP_BONUS", "ARENA_ON");
+        jdbc.update(insert, USER, "XP_BONUS", "ALERTS_ON");
+        jdbc.update(insert, USER, "LEVEL_UP", "bonus:ARENA_ON");
+        jdbc.update(insert, USER, "LEVEL_UP", "");
+        assertThatThrownBy(() -> jdbc.update(insert, USER, "XP_BONUS", "ARENA_ON")).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(insert, USER, "LEVEL_UP", "")).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private void insertHeroWithPeak(int level, int peak) {
+        jdbc.update("INSERT INTO v2.hero_state (user_id, level, peak_level, xp, lives, streak, last_evaluated_on) "
+                + "VALUES (?, ?, ?, 0, 3, 0, DATE '2026-10-15')", USER, level, peak);
+    }
+
     private void setRestDays(int mask) {
         jdbc.update("UPDATE v2.users SET rest_days = ? WHERE github_id = ?", mask, USER);
     }
 
     private void insertHero(int level, int xp, int lives) {
-        jdbc.update("INSERT INTO v2.hero_state (user_id, level, xp, lives, streak, last_evaluated_on) "
-                + "VALUES (?, ?, ?, ?, 0, DATE '2026-10-15')", USER, level, xp, lives);
+        jdbc.update("INSERT INTO v2.hero_state (user_id, level, peak_level, xp, lives, streak, last_evaluated_on) "
+                + "VALUES (?, ?, ?, ?, ?, 0, DATE '2026-10-15')", USER, level, level, xp, lives);
     }
 }

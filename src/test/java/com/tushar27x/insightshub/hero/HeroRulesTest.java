@@ -190,7 +190,7 @@ class HeroRulesTest {
         void lastHeartLostDropsALevelAndRefillsTheHearts() {
             DayResult result = HeroRules.evaluateDay(hero(5, 180, 1, 0), inactive(MON));
 
-            assertThat(result.state()).isEqualTo(new HeroState(4, 0, 3, 0, MON)); // XP back to the start of level 4
+            assertThat(result.state()).isEqualTo(new HeroState(4, 5, 0, 3, 0, MON)); // XP back to the start of level 4
             assertThat(result.events()).containsExactly(
                     new HeroEvent(LIFE_LOST, MON, Map.of("lives", 0, "reason", "NO_ACTIVITY")),
                     new HeroEvent(LEVEL_DOWN, MON, Map.of("from", 5, "to", 4)));
@@ -284,7 +284,7 @@ class HeroRulesTest {
                     LIFE_LOST, LIFE_LOST, LIFE_LOST, LEVEL_DOWN,
                     LIFE_LOST, LIFE_LOST, LIFE_LOST, FAINTED,
                     LIFE_LOST);
-            assertThat(run.state()).isEqualTo(new HeroState(1, 0, 2, 0, MON.plusDays(6)));
+            assertThat(run.state()).isEqualTo(new HeroState(1, 2, 0, 2, 0, MON.plusDays(6)));
         }
 
         @Test
@@ -397,6 +397,135 @@ class HeroRulesTest {
         @Test
         void aNewAccountStartsAtLevelOne() {
             assertThat(HeroRules.seed(List.of(), yesterday)).isEqualTo(new HeroState(1, 0, 3, 0, yesterday));
+        }
+    }
+
+    @Nested
+    class PeakLevel {
+
+        @Test
+        void aLevelUpRaisesThePeak() {
+            DayResult result = HeroRules.evaluateDay(hero(2, 95 + 0, 2, 4), active(MON));
+
+            assertThat(result.state().level()).isEqualTo(3);
+            assertThat(result.state().peakLevel()).isEqualTo(3);
+        }
+
+        @Test
+        void aLevelDownKeepsThePeakAndALaterLevelUpBelowItDoesNotChangeIt() {
+            HeroState atPeak = new HeroState(12, 12, 0, 1, 0, SUN);
+            DayResult down = HeroRules.evaluateDay(atPeak, inactive(MON));
+
+            assertThat(types(down)).contains(LEVEL_DOWN);
+            assertThat(down.state().level()).isEqualTo(11);
+            assertThat(down.state().peakLevel()).isEqualTo(12);
+
+            HeroState nearLevelUp = new HeroState(11, 12, HeroRules.xpForNext(11) - 10, 3, 0, MON);
+            DayResult up = HeroRules.evaluateDay(nearLevelUp, active(MON.plusDays(1)));
+
+            assertThat(up.state().level()).isEqualTo(12);
+            assertThat(up.state().peakLevel()).isEqualTo(12);
+        }
+
+        @Test
+        void climbingPastThePreviousPeakRaisesIt() {
+            HeroState nearLevelUp = new HeroState(12, 12, HeroRules.xpForNext(12) - 10, 3, 0, SUN);
+            DayResult up = HeroRules.evaluateDay(nearLevelUp, active(MON));
+
+            assertThat(up.state().level()).isEqualTo(13);
+            assertThat(up.state().peakLevel()).isEqualTo(13);
+        }
+
+        @Test
+        void aFaintAtLevelOneKeepsThePeak() {
+            HeroState state = new HeroState(1, 4, 0, 1, 0, SUN);
+            DayResult result = HeroRules.evaluateDay(state, inactive(MON));
+
+            assertThat(result.state().level()).isEqualTo(1);
+            assertThat(result.state().peakLevel()).isEqualTo(4);
+        }
+
+        @Test
+        void thePeakCanNotBeBelowTheLevel() {
+            assertThatThrownBy(() -> new HeroState(5, 4, 0, 3, 0, MON)).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void theFiveArgumentConstructorStartsAtThePeakOfTheLevel() {
+            assertThat(new HeroState(5, 0, 3, 0, MON).peakLevel()).isEqualTo(5);
+        }
+
+        @Test
+        void aSeededHeroHasPeakEqualToLevel() {
+            LocalDate yesterday = LocalDate.of(2026, 10, 15);
+            List<LocalDate> active = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                active.add(yesterday.minusDays(i));
+            }
+            HeroState seeded = HeroRules.seed(active, yesterday);
+
+            assertThat(seeded.level()).isGreaterThan(1);
+            assertThat(seeded.peakLevel()).isEqualTo(seeded.level());
+        }
+    }
+
+    @Nested
+    class AddXp {
+
+        @Test
+        void addsXpInsideTheLevel() {
+            HeroRules.XpGain gain = HeroRules.addXp(hero(2, 20, 2, 4), 40, MON);
+
+            assertThat(gain.state()).isEqualTo(new HeroState(2, 60, 2, 4, SUN));
+            assertThat(gain.levelUps()).isEmpty();
+        }
+
+        @Test
+        void crossesALevelAndKeepsTheRemainder() {
+            HeroRules.XpGain gain = HeroRules.addXp(hero(1, 40, 3, 0), 20, MON);
+
+            assertThat(gain.state().level()).isEqualTo(2);
+            assertThat(gain.state().xp()).isEqualTo(10);
+            assertThat(gain.state().peakLevel()).isEqualTo(2);
+            assertThat(gain.levelUps()).containsExactly(
+                    new HeroEvent(LEVEL_UP, MON, Map.of("from", 1, "to", 2)));
+        }
+
+        @Test
+        void crossesSeveralLevelsInOrder() {
+            // level 1 needs 50, level 2 needs 100: 140 XP from (1, 40) ends at (3, 30)
+            HeroRules.XpGain gain = HeroRules.addXp(hero(1, 40, 3, 0), 140, MON);
+
+            assertThat(gain.state().level()).isEqualTo(3);
+            assertThat(gain.state().xp()).isEqualTo(30);
+            assertThat(gain.levelUps()).extracting(e -> e.details().get("to")).containsExactly(2, 3);
+        }
+
+        @Test
+        void aBoostBelowThePeakDoesNotLowerIt() {
+            HeroState dropped = new HeroState(11, 12, 0, 3, 0, SUN);
+            HeroRules.XpGain gain = HeroRules.addXp(dropped, 10, MON);
+
+            assertThat(gain.state().peakLevel()).isEqualTo(12);
+        }
+
+        @Test
+        void refusesNegativeXp() {
+            assertThatThrownBy(() -> HeroRules.addXp(hero(1, 0, 3, 0), -1, MON)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    class KindsAreCarriedNotScoredYet {
+
+        @Test
+        void aDaysKindsDoNotChangeTheCurrentResult() {
+            HeroDay plain = new HeroDay(MON, 1, 0, false, false);
+            HeroDay rich = new HeroDay(MON, 1, 0, false, false,
+                    new com.tushar27x.insightshub.github.model.ContributionKinds(3, 2, 1, 1));
+
+            assertThat(HeroRules.evaluateDay(hero(2, 20, 2, 4), rich))
+                    .isEqualTo(HeroRules.evaluateDay(hero(2, 20, 2, 4), plain));
         }
     }
 }

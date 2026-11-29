@@ -1,5 +1,6 @@
 package com.tushar27x.insightshub.repository;
 
+import com.tushar27x.insightshub.github.model.ContributionKinds;
 import com.tushar27x.insightshub.github.model.GitHubUser.ContributionDay;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -52,10 +53,20 @@ public class DailyContributionsRepository {
             UPDATE %s.daily_contributions SET branch_commit_count = 0 WHERE user_id = ? AND branch_commit_count > 0
             """;
 
+    /** Only the four kind counters are written; they are the whole truth for a day the sync refreshed, so they overwrite. */
+    private static final String UPSERT_KIND_COUNTS = """
+            INSERT INTO %s.daily_contributions (user_id, date, commit_count, pull_request_count, review_count, issue_count)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT (user_id, date) DO UPDATE SET commit_count = EXCLUDED.commit_count,
+                pull_request_count = EXCLUDED.pull_request_count, review_count = EXCLUDED.review_count,
+                issue_count = EXCLUDED.issue_count
+            """;
+
     private static final String LATEST_DATE = "SELECT max(date) FROM %s.daily_contributions WHERE user_id = ?";
 
     private static final String FIND_COUNTS = """
-            SELECT date, calendar_count, branch_commit_count FROM %s.daily_contributions
+            SELECT date, calendar_count, branch_commit_count, commit_count, pull_request_count, review_count, issue_count
+            FROM %s.daily_contributions
             WHERE user_id = ? AND date BETWEEN ? AND ?
             """;
 
@@ -64,6 +75,7 @@ public class DailyContributionsRepository {
     final String upsertBranchSql;
     final String replaceBranchSql;
     final String clearBranchSql;
+    final String upsertKindsSql;
     final String latestDateSql;
     final String findCountsSql;
 
@@ -77,6 +89,7 @@ public class DailyContributionsRepository {
         this.upsertBranchSql = UPSERT_BRANCH_COUNT.formatted(schema);
         this.replaceBranchSql = REPLACE_BRANCH_COUNT.formatted(schema);
         this.clearBranchSql = CLEAR_BRANCH_COUNTS.formatted(schema);
+        this.upsertKindsSql = UPSERT_KIND_COUNTS.formatted(schema);
         this.latestDateSql = LATEST_DATE.formatted(schema);
         this.findCountsSql = FIND_COUNTS.formatted(schema);
     }
@@ -105,6 +118,17 @@ public class DailyContributionsRepository {
         jdbc.batchUpdate(replaceBranchSql, branchRows(userId, counts));
     }
 
+    /** Sets the four kind counters of each day (inserting the day if it's new); the other columns are left alone. */
+    public void upsertKindCounts(long userId, Map<LocalDate, ContributionKinds> kinds) {
+        if (kinds.isEmpty()) {
+            return;
+        }
+        jdbc.batchUpdate(upsertKindsSql, kinds.entrySet().stream()
+                .map(day -> new Object[]{userId, day.getKey(), day.getValue().commits(), day.getValue().pullRequests(),
+                        day.getValue().reviews(), day.getValue().issues()})
+                .toList());
+    }
+
     /** Zeroes every stored {@code branch_commit_count} of the user (B11: turning private access off). */
     public int clearBranchCounts(long userId) {
         return jdbc.update(clearBranchSql, userId);
@@ -120,7 +144,9 @@ public class DailyContributionsRepository {
         Map<LocalDate, DayCounts> counts = new TreeMap<>();
         jdbc.query(findCountsSql, rs -> {
             counts.put(rs.getObject("date", LocalDate.class),
-                    new DayCounts(rs.getInt("calendar_count"), rs.getInt("branch_commit_count")));
+                    new DayCounts(rs.getInt("calendar_count"), rs.getInt("branch_commit_count"),
+                            new ContributionKinds(rs.getInt("commit_count"), rs.getInt("pull_request_count"),
+                                    rs.getInt("review_count"), rs.getInt("issue_count"))));
         }, userId, from, to);
         return counts;
     }
@@ -137,10 +163,17 @@ public class DailyContributionsRepository {
                 .toList();
     }
 
-    /** One day's activity: the hero counts a day as fed when either is above 0. */
-    public record DayCounts(int calendarCount, int branchCommitCount) {
+    /**
+     * One day's activity: the hero counts a day as fed when either count is above 0. {@code kinds} is all zero for
+     * a day the sync did not refresh with kinds (unknown).
+     */
+    public record DayCounts(int calendarCount, int branchCommitCount, ContributionKinds kinds) {
 
         public static final DayCounts NONE = new DayCounts(0, 0);
+
+        public DayCounts(int calendarCount, int branchCommitCount) {
+            this(calendarCount, branchCommitCount, ContributionKinds.NONE);
+        }
 
         public boolean active() {
             return calendarCount > 0 || branchCommitCount > 0;

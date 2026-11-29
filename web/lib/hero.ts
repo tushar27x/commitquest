@@ -109,6 +109,16 @@ export function dayLabel(date: LocalDate, today: LocalDate): string {
 
 const num = (value: unknown): number | null => (typeof value === "number" ? value : null);
 
+/** What each one-time award was for (the Journal line); an award this build doesn't know shows the XP alone. */
+const BONUS_WHAT: Record<string, string> = {
+  ARENA_ON: "you joined the Arena",
+  ALERTS_ON: "email alerts are on",
+  CLASS_CONFIRMED: "you chose your class",
+  REST_DAYS_SET: "you set your rest days",
+  FIRST_MERGED_PR: "your first merged pull request",
+  FIRST_REVIEW: "your first review",
+};
+
 function eventText(event: HeroEvent): { text: string; tone: LogTone } {
   const d = event.details;
   switch (event.type) {
@@ -124,6 +134,11 @@ function eventText(event: HeroEvent): { text: string; tone: LogTone } {
       return { text: "Hearts ran out. Fainted, then got back up.", tone: "ember" };
     case "RESTED":
       return { text: "Rest day. Nothing lost.", tone: "muted" };
+    case "XP_BONUS": {
+      const xp = num(d.xp);
+      const what = typeof d.type === "string" ? BONUS_WHAT[d.type] : undefined;
+      return { text: `${xp === null ? "Bonus XP" : `+${xp} XP`}${what ? `: ${what}` : ""}.`, tone: "gold" };
+    }
     case "CLASS_CHANGED": {
       // B6 details: {from, to, chosen}. from == to with a chosen class is a pin.
       const name = (v: unknown) => (typeof v === "string" && v ? `${v.charAt(0)}${v.slice(1).toLowerCase()}` : null);
@@ -133,6 +148,9 @@ function eventText(event: HeroEvent): { text: string; tone: LogTone } {
       if (d.from === d.to) return { text: `Pinned ${to}.`, tone: "bone" };
       return { text: `Became a ${to}.`, tone: "bone" };
     }
+    default:
+      // a type a newer backend added: show it plainly rather than break the Journal
+      return { text: "Something happened.", tone: "muted" };
   }
 }
 
