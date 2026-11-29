@@ -72,8 +72,10 @@ const WEEK_LABEL: Record<WeekStatus, string> = {
 export function weekCells(hero: Hero): WeekCell[] {
   return hero.week.map(({ date, status }) => {
     const isToday = date === hero.today.date;
-    // A quest done today reads as active, though its XP only lands at the morning check.
-    const shown: WeekStatus = isToday && status === "today" && hero.today.active ? "active" : status;
+    // A quest done today reads as active, though its XP only lands at the morning check. A rest day counts too:
+    // activity on a rest day still earns the day's XP, so it must not keep showing "rest".
+    const shown: WeekStatus =
+      isToday && (status === "today" || status === "rest") && hero.today.active ? "active" : status;
     const weekday = weekdayOf(date);
     const name = weekday.charAt(0) + weekday.slice(1).toLowerCase();
     return {

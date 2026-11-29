@@ -65,6 +65,14 @@ describe("weekCells", () => {
   it("shows a quest done today as active", () => {
     expect(weekCells(variant("happy")).find((c) => c.isToday)).toMatchObject({ status: "active", mark: "+10" });
   });
+
+  it("shows a quest done on a rest day as active too, and a rest day without activity as rest", () => {
+    const restAndActive = { ...variant("sleeping"), today: { ...variant("sleeping").today, active: true } };
+
+    expect(weekCells(restAndActive).find((c) => c.isToday)).toMatchObject({ status: "active", mark: "+10" });
+    expect(weekCells(restAndActive).find((c) => c.isToday)?.label).toContain("quest done today");
+    expect(weekCells(variant("sleeping")).find((c) => c.isToday)).toMatchObject({ status: "rest", mark: "Z" });
+  });
 });
 
 describe("recentLog", () => {
