@@ -196,7 +196,7 @@ public class SyncService {
             writer.saveKeepingTexts(userId, stats, result, clock.instant());
         }
         resyncDone(user);
-        seedHeroQuietly(user);
+        seedHeroQuietly(user, data, activity);
         log.info("Sync for '{}' done in {} ms: {}, {} activity days written, branch scan {}, AI texts {}",
                 user.getLogin(), (System.nanoTime() - start) / 1_000_000, result.archetype(), activity.days(),
                 activity.branchCounts(), firstTexts ? "written (first sync or class change)" : "kept");
@@ -253,7 +253,7 @@ public class SyncService {
             outcome = DailyOutcome.UNCHANGED;
         }
         resyncDone(user);
-        seedHeroQuietly(user);
+        seedHeroQuietly(user, data, activity);
         log.info("Daily insights refresh for '{}' done in {} ms: {}, {} activity days written, branch scan {}, "
                         + "AI texts {}, token obtained {}", user.getLogin(), (System.nanoTime() - start) / 1_000_000,
                 result.archetype(), activity.days(), activity.branchCounts(),
@@ -316,6 +316,7 @@ public class SyncService {
                 fetched.scopeLost());
         log.info("Activity refresh for '{}': {} days written, branch scan {}, token obtained {}", user.getLogin(),
                 activity.days(), activity.branchCounts(), obtained(user)); // B43: which token worked
+        payFirsts(userId, fetched.data().user(), activity); // the hero exists here: the hero job only refreshes heroes
         return SyncOutcome.SYNCED;
     }
 
@@ -427,7 +428,7 @@ public class SyncService {
         }
         Map<LocalDate, ContributionKinds> kinds = kindScanner.scan(token, zone);
         activityWriter.writeKindCounts(userId, kinds);
-        return new Activity(days, branchCounts);
+        return new Activity(days, branchCounts, kinds);
     }
 
     /** B11: a full sync is done, so an owed resync is paid. */
@@ -517,14 +518,40 @@ public class SyncService {
 
     /** A new user's hero is created from the activity just written. Its failure mustn't fail the sync: the next one retries. */
     private void seedHeroQuietly(Users user) {
+        seedHeroQuietly(user, null, null);
+    }
+
+    /**
+     * The same, then the one-time awards the sync can see: a merged PR and a review (from the year's totals and the
+     * refreshed days' kinds). The hero must exist first, so this comes after the seed. Never fails the sync.
+     */
+    private void seedHeroQuietly(Users user, UserInsightsData data, Activity activity) {
         try {
             heroService.seedIfMissing(user.getGithubId());
         } catch (RuntimeException e) {
             log.error("Creating the hero for '{}' failed; the next sync retries", user.getLogin(), e);
+            return;
+        }
+        if (data != null) {
+            payFirsts(user.getGithubId(), data.user(), activity);
         }
     }
 
-    private record Activity(int days, Map<LocalDate, Integer> branchCounts) {
+    private void payFirsts(long userId, GitHubUser gitHubUser, Activity activity) {
+        boolean merged = gitHubUser != null && gitHubUser.hasMergedPullRequest();
+        boolean reviewed = activity != null && activity.reviewSeen()
+                || gitHubUser != null && gitHubUser.contributionsCollection() != null
+                && gitHubUser.contributionsCollection().reviews() > 0;
+        if (merged || reviewed) {
+            heroService.payAwards(userId, merged, reviewed);
+        }
+    }
+
+    private record Activity(int days, Map<LocalDate, Integer> branchCounts, Map<LocalDate, ContributionKinds> kinds) {
+
+        boolean reviewSeen() {
+            return kinds.values().stream().anyMatch(day -> day.reviews() > 0);
+        }
     }
 
     private static GitHubUser.ContributionsCollection contributions(GitHubUser gitHubUser) {

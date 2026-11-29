@@ -54,14 +54,16 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## T8 · Wire the awards: settings, class, sync facts, backfill
 
-- [ ] **Goal:** Arena, alerts, rest days, class, first PR and first review pay at the moment they happen; the hero evaluation backfills what is already true. Adds `totalPullRequestReviewContributions` and `mergedPullRequests` to `user-insights.graphql`.
+- [x] **Goal:** Arena, alerts, rest days, class, first PR and first review pay at the moment they happen; the hero evaluation backfills what is already true. Adds `totalPullRequestReviewContributions` and `mergedPullRequests` to `user-insights.graphql`.
 - **Files:** `user/PreferencesService.java`, `user/PreferencesWriter.java`, `user/HeroClassService.java`, `sync/SyncService.java`, `hero/HeroService.java`, `graphql/user-insights.graphql`, `github/model/GitHubUser.java`, `PreferencesServiceTest`, `HeroClassServiceTest`, `HeroServiceTest`, `HeroAwardIT`
 - **Check:** `./mvnw -q test -Dtest='PreferencesServiceTest,HeroClassServiceTest,HeroServiceTest,SyncServiceTest'` then `./mvnw -q verify -Dit.test=HeroAwardIT -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC6, AC7, AC9
 
 ## T9 · Contract for `XP_BONUS`
 
-- [ ] **Goal:** the events contract, fixture story and `types.ts` know `XP_BONUS`; `web/lib/hero.ts` `eventText` renders `XP_BONUS` and has a default branch for unknown types.
+> Landed in the same commit as T8: once the awards are wired, `ApiContractIT`'s story emits `XP_BONUS`, so the contract, fixture and web must change with it to keep every commit green.
+
+- [x] **Goal:** the events contract, fixture story and `types.ts` know `XP_BONUS`; `web/lib/hero.ts` `eventText` renders `XP_BONUS` and has a default branch for unknown types.
 - **Files:** `docs/api/contract.md`, `docs/api/fixtures/hero-events.json`, `web/public/fixtures/hero-events.json`, `web/lib/api/types.ts`, `web/lib/api/fixtures.test.ts`, `web/lib/hero.ts` and `web/lib/hero.test.ts`, `ApiContractIT`
 - **Check:** `cd web && npm run lint && npm test && npm run build`; `./mvnw -q verify -Dit.test=ApiContractIT -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC3, AC8

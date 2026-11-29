@@ -1,5 +1,6 @@
 package com.tushar27x.insightshub.hero;
 
+import com.tushar27x.insightshub.entity.Users;
 import com.tushar27x.insightshub.hero.HeroWriter.AwardResult;
 import com.tushar27x.insightshub.hero.HeroWriter.HeroMovedException;
 import com.tushar27x.insightshub.hero.XpAwards.Award;
@@ -66,6 +67,16 @@ public class HeroAwards {
         }
         log.warn("Award {} for user {} not paid after {} attempts; the next evaluation pays it", award, userId, ATTEMPTS);
         return AwardResult.NO_HERO;
+    }
+
+    /**
+     * What is true of the user now, from the stored settings plus what a sync saw. {@code classConfirmed}: a class is
+     * pinned ({@code chosen_archetype}); a user following the top score pays it with their first class request.
+     * {@code restDaysSet}: the rest days were ever changed from the default.
+     */
+    public Facts factsOf(Users user, boolean mergedPr, boolean reviewed) {
+        return new Facts(user.isPublicProfile(), user.isAlertsEnabled(), user.getChosenArchetype() != null,
+                user.getRestDays() != 0 || user.getRestDaysFrom() != null, mergedPr, reviewed);
     }
 
     /** Pays every award that the facts say is earned and the ledger says is not paid yet. @return how many were paid */

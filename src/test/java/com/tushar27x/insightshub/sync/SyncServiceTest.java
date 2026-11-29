@@ -522,4 +522,53 @@ class SyncServiceTest {
         verify(activityWriter).writeKindCounts(ID, kinds);
         verifyNoInteractions(ai);
     }
+
+    @Test
+    void aMergedPrInTheFetchPaysTheFirstPrAward() {
+        GitHubUser withMerged = new GitHubUser("U_octocat", "octocat", null, null, null, null, null, null, null, null,
+                new ContributionsCollection(List.of(), new ContributionCalendar(1, List.of(new Week(List.of(OCT_12)))),
+                        1, 0, 0, 0), new GitHubUser.TotalCount(3));
+        when(gitHub.fetchUserInsights(eq("gho_stored"), eq("octocat"), any(), any(), eq(false)))
+                .thenReturn(new UserInsightsData(null, withMerged));
+
+        service.sync(ID);
+
+        verify(heroService).payAwards(ID, true, false);
+    }
+
+    @Test
+    void aReviewInTheYearTotalsPaysTheFirstReviewAward() {
+        GitHubUser withReview = new GitHubUser("U_octocat", "octocat", null, null, null, null, null, null, null, null,
+                new ContributionsCollection(List.of(), new ContributionCalendar(1, List.of(new Week(List.of(OCT_12)))),
+                        1, 0, 0, 0, null, null, 7), null);
+        when(gitHub.fetchUserInsights(eq("gho_stored"), eq("octocat"), any(), any(), eq(false)))
+                .thenReturn(new UserInsightsData(null, withReview));
+
+        service.sync(ID);
+
+        verify(heroService).payAwards(ID, false, true);
+    }
+
+    @Test
+    void aSyncWithNeitherFactPaysNothing() {
+        service.sync(ID);
+
+        verify(heroService, never()).payAwards(anyLong(), org.mockito.ArgumentMatchers.anyBoolean(),
+                org.mockito.ArgumentMatchers.anyBoolean());
+    }
+
+    @Test
+    void aReviewOnARefreshedDayPaysTheFirstReviewAwardFromTheActivityOnlyPath() {
+        UserInsightsData data = new UserInsightsData(null, new GitHubUser("U_octocat", "octocat", null, null, null, null,
+                null, null, null, null, new ContributionsCollection(List.of(),
+                new ContributionCalendar(1, List.of(new Week(List.of(OCT_13)))), 1, 0, 0, 0)));
+        when(gitHub.fetchUserInsights("gho_stored", "octocat", Instant.parse("2026-10-12T00:00:00Z"), NOW, false))
+                .thenReturn(data);
+        when(kindScanner.scan("gho_stored", ZoneOffset.UTC))
+                .thenReturn(Map.of(OCT_14.date(), new ContributionKinds(0, 0, 2, 0)));
+
+        service.refreshActivity(ID, OCT_13.date());
+
+        verify(heroService).payAwards(ID, false, true);
+    }
 }

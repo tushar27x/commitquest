@@ -126,6 +126,6 @@ class HeroClassIT {
     }
 
     private int events() {
-        return jdbc.queryForObject("SELECT count(*) FROM v2.hero_events WHERE user_id = ?", Integer.class, USER);
+        return jdbc.queryForObject("SELECT count(*) FROM v2.hero_events WHERE user_id = ? AND type = 'CLASS_CHANGED'", Integer.class, USER);
     }
 }

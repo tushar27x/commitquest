@@ -81,7 +81,12 @@ query UserInsights($login: String!, $from: DateTime!, $to: DateTime!, $privacy: 
         }
       }
     }
+    # first-award facts (spec 001): a count only, never a name. The `repo` scope widens it to private repos.
+    mergedPullRequests: pullRequests(states: MERGED, first: 1) {
+      totalCount
+    }
     contributionsCollection(from: $from, to: $to) {
+      totalPullRequestReviewContributions
       commitContributionsByRepository(maxRepositories: 100) {
         repository {
           name

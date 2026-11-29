@@ -9,9 +9,11 @@ import com.tushar27x.insightshub.hero.ClassSwitch.Change;
 import com.tushar27x.insightshub.hero.ClassSwitch.CoolingDown;
 import com.tushar27x.insightshub.hero.ClassSwitch.NotQualified;
 import com.tushar27x.insightshub.hero.ClassSwitch.Unchanged;
+import com.tushar27x.insightshub.hero.HeroAwards;
 import com.tushar27x.insightshub.hero.HeroProperties;
 import com.tushar27x.insightshub.hero.HeroService;
 import com.tushar27x.insightshub.hero.HeroWriter;
+import com.tushar27x.insightshub.hero.XpAwards.Award;
 import com.tushar27x.insightshub.repository.HeroRepository;
 import com.tushar27x.insightshub.repository.InsightsRepository;
 import com.tushar27x.insightshub.repository.UsersRepository;
@@ -41,11 +43,12 @@ public class HeroClassService {
     private final HeroQueryService heroQueryService;
     private final SyncService syncService;
     private final HeroProperties properties;
+    private final HeroAwards awards;
     private final Clock clock;
 
     public HeroClassService(UsersRepository usersRepository, InsightsRepository insightsRepository,
                             HeroRepository heroes, HeroWriter writer, HeroQueryService heroQueryService,
-                            SyncService syncService, HeroProperties properties, Clock clock) {
+                            SyncService syncService, HeroProperties properties, HeroAwards awards, Clock clock) {
         this.usersRepository = usersRepository;
         this.insightsRepository = insightsRepository;
         this.heroes = heroes;
@@ -53,6 +56,7 @@ public class HeroClassService {
         this.heroQueryService = heroQueryService;
         this.syncService = syncService;
         this.properties = properties;
+        this.awards = awards;
         this.clock = clock;
     }
 
@@ -91,6 +95,8 @@ public class HeroClassService {
                 }
             }
         }
+        // any successful request confirms the class, a pick, the same class again or "follow the top score" (spec 001)
+        awards.pay(userId, Award.CLASS_CONFIRMED);
         return heroQueryService.hero(userId);
     }
 

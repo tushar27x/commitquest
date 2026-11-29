@@ -3,6 +3,7 @@ package com.tushar27x.insightshub.it;
 import com.tushar27x.insightshub.hero.HeroAwards;
 import com.tushar27x.insightshub.hero.HeroEvent;
 import com.tushar27x.insightshub.hero.HeroEventType;
+import com.tushar27x.insightshub.hero.HeroService;
 import com.tushar27x.insightshub.hero.HeroState;
 import com.tushar27x.insightshub.hero.HeroWriter;
 import com.tushar27x.insightshub.hero.HeroWriter.AwardResult;
@@ -11,6 +12,8 @@ import com.tushar27x.insightshub.hero.XpAwards.Award;
 import com.tushar27x.insightshub.hero.XpAwards.Facts;
 import com.tushar27x.insightshub.repository.HeroRepository;
 import com.tushar27x.insightshub.repository.XpAwardsRepository;
+import com.tushar27x.insightshub.user.Preferences;
+import com.tushar27x.insightshub.user.PreferencesService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +45,10 @@ class HeroAwardIT {
     HeroAwards awards;
     @Autowired
     HeroWriter writer;
+    @Autowired
+    HeroService heroService;
+    @Autowired
+    PreferencesService preferences;
     @Autowired
     HeroRepository heroes;
     @Autowired
@@ -184,5 +191,33 @@ class HeroAwardIT {
         awards.pay(USER, Award.ARENA_ON);
 
         assertThat(heroes.findState(USER)).hasValueSatisfying(s -> assertThat(s.peakLevel()).isEqualTo(9));
+    }
+
+    @Test
+    void savingPreferencesPaysTheArenaAndAlertsAwardsOnceEvenAfterTogglingOffAndOn() {
+        Preferences on = new Preferences("UTC", List.of(), true, true, false, null);
+        Preferences off = new Preferences("UTC", List.of(), false, false, false, null);
+
+        preferences.update(USER, on);
+        preferences.update(USER, off);
+        preferences.update(USER, on);
+
+        assertThat(ledger.findTypes(USER)).containsExactlyInAnyOrder("ARENA_ON", "ALERTS_ON");
+        // 40 + 20 = 60 XP in all: level 2 (level 1 costs 50) with 10 over
+        assertThat(heroes.findState(USER)).hasValueSatisfying(s -> {
+            assertThat(s.level()).isEqualTo(2);
+            assertThat(s.xp()).isEqualTo(10);
+        });
+    }
+
+    @Test
+    void anEvaluationBackfillsWhatTheUserHadBeforeTheLedgerExistedAndOnlyOnce() {
+        jdbc.update("UPDATE v2.users SET public_profile = true, chosen_archetype = 'MONK', rest_days = 3 WHERE github_id = ?",
+                USER);
+
+        assertThat(heroService.payAwards(USER, false, false)).isEqualTo(3);
+        assertThat(heroService.payAwards(USER, false, false)).isZero();
+
+        assertThat(ledger.findTypes(USER)).containsExactlyInAnyOrder("ARENA_ON", "CLASS_CONFIRMED", "REST_DAYS_SET");
     }
 }

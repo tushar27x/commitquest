@@ -81,6 +81,7 @@ const eventDetails: Record<HeroEventType, Check> = {
   FAINTED: noDetails,
   RESTED: noDetails,
   CLASS_CHANGED: obj<HeroEventDetails["CLASS_CHANGED"]>({ from: archetype, to: archetype, chosen: nullable(archetype) }),
+  XP_BONUS: obj<HeroEventDetails["XP_BONUS"]>({ type: str, xp: int }),
 };
 const heroEvent: Check = (v, p) => {
   const errs = obj<HeroEvent>({ type: oneOf(HERO_EVENT_TYPES), on_date: date, details: record(() => []) })(v, p);

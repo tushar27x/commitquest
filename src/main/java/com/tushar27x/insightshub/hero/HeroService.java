@@ -35,14 +35,16 @@ public class HeroService {
     private final HeroRepository heroes;
     private final DailyContributionsRepository activity;
     private final HeroWriter writer;
+    private final HeroAwards awards;
     private final Clock clock;
 
     public HeroService(UsersRepository usersRepository, HeroRepository heroes,
-                       DailyContributionsRepository activity, HeroWriter writer, Clock clock) {
+                       DailyContributionsRepository activity, HeroWriter writer, HeroAwards awards, Clock clock) {
         this.usersRepository = usersRepository;
         this.heroes = heroes;
         this.activity = activity;
         this.writer = writer;
+        this.awards = awards;
         this.clock = clock;
     }
 
@@ -79,6 +81,10 @@ public class HeroService {
      * @return how many days were settled: 0 if none were due, the user has no hero yet, or another run got there first
      */
     public int evaluate(long userId) {
+        if (heroes.findState(userId).isEmpty()) {
+            return 0;
+        }
+        payAwards(userId, false, false); // before the read below: an award raises the hero's version
         Optional<StoredHero> stored = heroes.findStored(userId);
         if (stored.isEmpty()) {
             return 0;
@@ -103,6 +109,24 @@ public class HeroService {
                 user.getLogin(), catchUp.days().size(), after.lastEvaluatedOn(), after.level(), after.xp(),
                 after.lives(), after.streak(), catchUp.events().stream().map(HeroEvent::type).toList());
         return catchUp.days().size();
+    }
+
+    /**
+     * Pays the one-time awards the stored facts (settings, class) and the sync's facts say are earned and unpaid.
+     * Safe to repeat. An award never fails its caller: what is missed here is paid by the next evaluation.
+     *
+     * @param mergedPr the user has a merged pull request (from a sync; false = not known)
+     * @param reviewed the user has given a review (from a sync; false = not known)
+     * @return how many awards were paid
+     */
+    public int payAwards(long userId, boolean mergedPr, boolean reviewed) {
+        try {
+            Users user = load(userId);
+            return awards.payDue(userId, awards.factsOf(user, mergedPr, reviewed));
+        } catch (RuntimeException e) {
+            log.warn("XP awards for user {} not paid; the next evaluation retries", userId, e);
+            return 0;
+        }
     }
 
     /**

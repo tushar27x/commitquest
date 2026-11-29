@@ -1,6 +1,14 @@
 {
   "events": [
     {
+      "type": "XP_BONUS",
+      "on_date": "2026-09-17",
+      "details": {
+        "type": "ARENA_ON",
+        "xp": 40
+      }
+    },
+    {
       "type": "RESTED",
       "on_date": "2026-09-20",
       "details": {}

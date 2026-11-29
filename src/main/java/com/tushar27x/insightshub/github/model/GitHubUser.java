@@ -21,7 +21,21 @@ public record GitHubUser(
         TotalCount following,
         Connection<Repository> repositories,
         Connection<PullRequest> pullRequests,
-        ContributionsCollection contributionsCollection) {
+        ContributionsCollection contributionsCollection,
+        TotalCount mergedPullRequests) {
+
+    /** Without the merged-PR count (null = not fetched): the "first merged PR" award can't be seen from this. */
+    public GitHubUser(String id, String login, String name, String avatarUrl, String url, String bio,
+                      TotalCount followers, TotalCount following, Connection<Repository> repositories,
+                      Connection<PullRequest> pullRequests, ContributionsCollection contributionsCollection) {
+        this(id, login, name, avatarUrl, url, bio, followers, following, repositories, pullRequests,
+                contributionsCollection, null);
+    }
+
+    /** Whether GitHub counts at least one merged pull request of the user (the {@code repo} scope widens it). */
+    public boolean hasMergedPullRequest() {
+        return mergedPullRequests != null && mergedPullRequests.totalCount() > 0;
+    }
 
     /** GraphQL connection: only {@code nodes} is requested. */
     public record Connection<T>(List<T> nodes) {
@@ -99,7 +113,25 @@ public record GitHubUser(
             int totalIssueContributions,
             int totalRepositoryContributions,
             List<RepositoryContributions> pullRequestContributionsByRepository,
-            List<RepositoryContributions> issueContributionsByRepository) {
+            List<RepositoryContributions> issueContributionsByRepository,
+            Integer totalPullRequestReviewContributions) {
+
+        /** The year's review total; a response without it (an older fixture) counts as none. */
+        public int reviews() {
+            return totalPullRequestReviewContributions == null ? 0 : totalPullRequestReviewContributions;
+        }
+
+        /** Without the review total (0 = none seen, or not fetched). */
+        public ContributionsCollection(List<RepositoryContributions> commitContributionsByRepository,
+                                       ContributionCalendar contributionCalendar, int totalCommitContributions,
+                                       int totalPullRequestContributions, int totalIssueContributions,
+                                       int totalRepositoryContributions,
+                                       List<RepositoryContributions> pullRequestContributionsByRepository,
+                                       List<RepositoryContributions> issueContributionsByRepository) {
+            this(commitContributionsByRepository, contributionCalendar, totalCommitContributions,
+                    totalPullRequestContributions, totalIssueContributions, totalRepositoryContributions,
+                    pullRequestContributionsByRepository, issueContributionsByRepository, 0);
+        }
 
         /** Without the per-repo PR and issue lists (null = not fetched): the totals fall back to GitHub's own. */
         public ContributionsCollection(List<RepositoryContributions> commitContributionsByRepository,
@@ -107,7 +139,7 @@ public record GitHubUser(
                                        int totalPullRequestContributions, int totalIssueContributions,
                                        int totalRepositoryContributions) {
             this(commitContributionsByRepository, contributionCalendar, totalCommitContributions,
-                    totalPullRequestContributions, totalIssueContributions, totalRepositoryContributions, null, null);
+                    totalPullRequestContributions, totalIssueContributions, totalRepositoryContributions, null, null, 0);
         }
     }
 

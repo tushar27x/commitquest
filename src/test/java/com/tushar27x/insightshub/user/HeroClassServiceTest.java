@@ -6,6 +6,7 @@ import com.tushar27x.insightshub.entity.Users;
 import com.tushar27x.insightshub.error.TooManyRequestsException;
 import com.tushar27x.insightshub.hero.HeroEvent;
 import com.tushar27x.insightshub.hero.HeroEventType;
+import com.tushar27x.insightshub.hero.HeroAwards;
 import com.tushar27x.insightshub.hero.HeroProperties;
 import com.tushar27x.insightshub.hero.HeroState;
 import com.tushar27x.insightshub.hero.HeroWriter;
@@ -64,16 +65,22 @@ class HeroClassServiceTest {
     private final HeroProperties properties = new HeroProperties(4, 40, Duration.ofDays(7));
     private final SyncService syncService = mock(SyncService.class);
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    private final InMemoryXpAwardsRepository ledger = new InMemoryXpAwardsRepository();
     private final HeroClassService service = new HeroClassService(usersRepository, insightsRepository, heroes,
             new HeroWriter(heroes, usersRepository, new InMemoryXpAwardsRepository()),
             new HeroQueryService(usersRepository, insightsRepository, heroes, activity, properties, clock),
-            syncService, properties, clock);
+            syncService, properties, awards(), clock);
     private Users user;
+
+    private HeroAwards awards() {
+        return new HeroAwards(new HeroWriter(heroes, usersRepository, ledger), ledger, usersRepository, clock);
+    }
     /** Set to make the next compare-and-set lose to another request that stored this. */
     private Runnable racingWinner;
 
     @BeforeEach
     void setUp() {
+        ledger.insert(ID, "CLASS_CONFIRMED", 15, Instant.EPOCH); // most tests are not about the award
         user = new Users(ID, "octocat");
         user.setTimezone("Asia/Kolkata");
         Insights insights = new Insights(user);
@@ -152,7 +159,7 @@ class HeroClassServiceTest {
         HeroClassService lateService = new HeroClassService(usersRepository, insightsRepository, heroes,
                 new HeroWriter(heroes, usersRepository, new InMemoryXpAwardsRepository()),
                 new HeroQueryService(usersRepository, insightsRepository, heroes, activity, properties, late),
-                syncService, properties, late);
+                syncService, properties, awards(), late);
 
         lateService.change(ID, ROGUE);
 
@@ -264,5 +271,34 @@ class HeroClassServiceTest {
         details.put("to", to.name());
         details.put("chosen", chosen == null ? null : chosen.name());
         return new HeroEvent(HeroEventType.CLASS_CHANGED, TODAY, details);
+    }
+
+    @Test
+    void theFirstSuccessfulRequestConfirmsTheClassForXpOnceAndShowsItInTheResponse() {
+        ledger.forget(ID, "CLASS_CONFIRMED");
+        int xpBefore = heroes.states.get(ID).xp();
+
+        HeroResponse first = service.change(ID, ROGUE).orElseThrow();
+        service.change(ID, ROGUE); // the same class again: a no-op for the class and for the award
+
+        assertThat(first.xp()).isEqualTo(xpBefore + 15);
+        assertThat(heroes.states.get(ID).xp()).isEqualTo(xpBefore + 15);
+        assertThat(ledger.findTypes(ID)).containsExactly("CLASS_CONFIRMED");
+    }
+
+    @Test
+    void aRefusedRequestPaysNothing() {
+        ledger.forget(ID, "CLASS_CONFIRMED");
+        user.setChosenArchetype(null);
+        int xpBefore = heroes.states.get(ID).xp();
+
+        try {
+            service.change(ID, com.tushar27x.insightshub.entity.Archetype.CLERIC); // score 0: not qualified
+        } catch (org.springframework.web.server.ResponseStatusException expected) {
+            // 409
+        }
+
+        assertThat(heroes.states.get(ID).xp()).isEqualTo(xpBefore);
+        assertThat(ledger.findTypes(ID)).isEmpty();
     }
 }

@@ -2,6 +2,7 @@ package com.tushar27x.insightshub.user;
 
 import com.tushar27x.insightshub.ai.AiTestData;
 import com.tushar27x.insightshub.entity.Users;
+import com.tushar27x.insightshub.hero.HeroService;
 import com.tushar27x.insightshub.error.TooManyRequestsException;
 import com.tushar27x.insightshub.github.GitHubApiException;
 import com.tushar27x.insightshub.repository.UsersRepository;
@@ -43,11 +44,12 @@ class PreferencesSwitchTest {
     private final UsersRepository usersRepository = mock(UsersRepository.class);
     private final SyncService syncService = mock(SyncService.class);
     private final ResyncWriter resyncWriter = mock(ResyncWriter.class);
+    private final HeroService heroService = mock(HeroService.class);
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final PrivateProperties privateProperties = new PrivateProperties(Duration.ofDays(7));
     private final PreferencesService service = new PreferencesService(usersRepository,
             new PreferencesWriter(usersRepository, resyncWriter, clock, privateProperties), syncService,
-            privateProperties, clock);
+            privateProperties, heroService, clock);
     private Users user;
 
     @BeforeEach
