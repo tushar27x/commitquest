@@ -26,7 +26,7 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## T4 · Contract, fixtures and web types for `peak_level`
 
-- [ ] **Goal:** the contract, `docs/api/fixtures/`, `web/public/fixtures/` and `web/lib/api/types.ts` carry `peak_level`; the strict contract tests agree.
+- [x] **Goal:** the contract, `docs/api/fixtures/`, `web/public/fixtures/` and `web/lib/api/types.ts` carry `peak_level`; the strict contract tests agree.
 - **Files:** `docs/api/contract.md`, `docs/api/fixtures/hero.json`, `docs/api/fixtures/hero-variants.json`, `web/public/fixtures/hero.json`, `web/public/fixtures/hero-variants.json`, `web/lib/api/types.ts`, `ApiContractIT`
 - **Check:** `./mvnw -q test -Dtest=HeroApiTest` and `cd web && npm run lint && npm test && npm run build`
 - **Covers:** AC3

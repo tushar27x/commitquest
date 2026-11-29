@@ -75,6 +75,7 @@
   },
   "level_up": {
     "level": 8,
+    "peak_level": 8,
     "xp": 0,
     "xp_for_next": 400,
     "lives": 3,
@@ -97,11 +98,13 @@
   },
   "tier_keep": {
     "level": 11,
+    "peak_level": 11,
     "xp_for_next": 550,
     "tier": "KEEP"
   },
   "tier_citadel": {
     "level": 16,
+    "peak_level": 16,
     "xp_for_next": 800,
     "tier": "CITADEL"
   },

@@ -85,6 +85,7 @@ Returns 200 with `fixtures/hero.json`. Before the first sync, 404 (the hero is c
 | Field | Type | Notes |
 |---|---|---|
 | `level`, `xp`, `xp_for_next` | int | `xp` is progress inside the current level. `xp_for_next = 50 × level` |
+| `peak_level` | int | The highest level the hero ever reached, `>= level` (spec 001). It rises with a level-up and a level-down never lowers it, so gear (#90) follows it. The level badge and the Arena still show `level`. Existing heroes got `peak_level = level` when it was introduced |
 | `lives`, `max_lives` | int | `max_lives` is always 3 |
 | `streak` | int | Consecutive active days. Rest days pause it |
 | `streak_for_next_life` | int | 3. The UI shows "N more active days wins a heart back" as `3 - (streak % 3)` when `lives < 3` |

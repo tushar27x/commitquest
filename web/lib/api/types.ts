@@ -165,6 +165,8 @@ export interface HeroClass {
 
 export interface Hero {
   level: number;
+  /** The highest level ever reached (`>= level`); gear follows it, so a level-down never strips items. */
+  peak_level: number;
   /** Progress inside the current level. */
   xp: number;
   /** `50 × level`. */
