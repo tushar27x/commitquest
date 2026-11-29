@@ -53,14 +53,14 @@ class HeroRepositoryIT {
         assertThat(heroes.findState(USER)).hasValueSatisfying(s -> assertThat(s.peakLevel()).isEqualTo(9));
 
         // a level-down: the new state carries the old peak
-        assertThat(heroes.updateState(USER, new HeroState(8, 9, 0, 3, 0, day.plusDays(1)), day, Instant.now())).isTrue();
+        assertThat(heroes.updateState(USER, new HeroState(8, 9, 0, 3, 0, day.plusDays(1)), day, 0L, Instant.now())).isTrue();
         assertThat(heroes.findState(USER)).hasValueSatisfying(s -> {
             assertThat(s.level()).isEqualTo(8);
             assertThat(s.peakLevel()).isEqualTo(9);
         });
 
         // even a write that carries a lower peak (a stale caller) can't lower the stored one
-        assertThat(heroes.updateState(USER, new HeroState(8, 8, 10, 3, 1, day.plusDays(2)), day.plusDays(1), Instant.now()))
+        assertThat(heroes.updateState(USER, new HeroState(8, 8, 10, 3, 1, day.plusDays(2)), day.plusDays(1), 1L, Instant.now()))
                 .isTrue();
         assertThat(heroes.findState(USER)).hasValueSatisfying(s -> assertThat(s.peakLevel()).isEqualTo(9));
     }
@@ -97,7 +97,10 @@ class HeroRepositoryIT {
         HeroState state = heroes.findState(USER).orElseThrow();
         assertThat(state.lastEvaluatedOn()).isEqualTo(due.getLast());
         // The compare-and-set refuses a stale last_evaluated_on.
-        assertThat(heroes.updateState(USER, state, state.lastEvaluatedOn().minusDays(1), Instant.now())).isFalse();
+        assertThat(heroes.updateState(USER, state, state.lastEvaluatedOn().minusDays(1), 99L, Instant.now())).isFalse();
+        // ... and a stale version: an award that paid XP meanwhile raised it
+        long version = heroes.findStored(USER).orElseThrow().version();
+        assertThat(heroes.updateState(USER, state, state.lastEvaluatedOn(), version + 1, Instant.now())).isFalse();
         assertThat(heroes.findCandidates(today.plusDays(1))).extracting(Candidate::userId).contains(USER);
         assertThat(heroes.findCandidates(today.minusDays(30))).extracting(Candidate::userId).doesNotContain(USER);
     }

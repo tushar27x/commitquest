@@ -12,12 +12,13 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * {@link HeroRepository} in memory, with the same keys as V5: one hero per user, one event per
- * (user, type, day), one settled row per (user, day). The SQL itself is checked against Postgres in an IT.
+ * {@link HeroRepository} in memory, with the same keys as V5 and V11: one hero per user, one event per
+ * (user, type, day, ref), one settled row per (user, day). The SQL itself is checked against Postgres in an IT.
  */
 public class InMemoryHeroRepository extends HeroRepository {
 
     public final Map<Long, HeroState> states = new ConcurrentHashMap<>();
+    public final Map<Long, Long> versions = new ConcurrentHashMap<>();
     public final Map<Long, String> timezones = new ConcurrentHashMap<>();
     public final List<Stored<HeroEvent>> events = new ArrayList<>();
     public final List<Stored<SettledDay>> days = new ArrayList<>();
@@ -27,8 +28,9 @@ public class InMemoryHeroRepository extends HeroRepository {
     }
 
     @Override
-    public Optional<HeroState> findState(long userId) {
-        return Optional.ofNullable(states.get(userId));
+    public Optional<StoredHero> findStored(long userId) {
+        HeroState state = states.get(userId);
+        return state == null ? Optional.empty() : Optional.of(new StoredHero(state, versions.getOrDefault(userId, 0L)));
     }
 
     @Override
@@ -37,12 +39,28 @@ public class InMemoryHeroRepository extends HeroRepository {
     }
 
     @Override
-    public synchronized boolean updateState(long userId, HeroState state, LocalDate expected, Instant now) {
+    public synchronized boolean updateState(long userId, HeroState state, LocalDate expected, long expectedVersion,
+                                            Instant now) {
         HeroState current = states.get(userId);
-        if (current == null || !current.lastEvaluatedOn().equals(expected)) {
+        if (current == null || !current.lastEvaluatedOn().equals(expected)
+                || versions.getOrDefault(userId, 0L) != expectedVersion) {
             return false;
         }
-        states.put(userId, state);
+        states.put(userId, new HeroState(state.level(), Math.max(state.peakLevel(), current.peakLevel()), state.xp(),
+                state.lives(), state.streak(), state.lastEvaluatedOn()));
+        versions.merge(userId, 1L, Long::sum);
+        return true;
+    }
+
+    @Override
+    public synchronized boolean updateStateForAward(long userId, HeroState state, long expectedVersion, Instant now) {
+        HeroState current = states.get(userId);
+        if (current == null || versions.getOrDefault(userId, 0L) != expectedVersion) {
+            return false;
+        }
+        states.put(userId, new HeroState(state.level(), Math.max(state.peakLevel(), current.peakLevel()), state.xp(),
+                state.lives(), state.streak(), current.lastEvaluatedOn()));
+        versions.merge(userId, 1L, Long::sum);
         return true;
     }
 
@@ -50,7 +68,8 @@ public class InMemoryHeroRepository extends HeroRepository {
     public synchronized void insertEvents(long userId, List<HeroEvent> newEvents) {
         for (HeroEvent event : newEvents) {
             boolean exists = events.stream().anyMatch(stored -> stored.userId() == userId
-                    && stored.value().type() == event.type() && stored.value().onDate().equals(event.onDate()));
+                    && stored.value().type() == event.type() && stored.value().onDate().equals(event.onDate())
+                    && stored.value().ref().equals(event.ref()));
             if (!exists) {
                 events.add(new Stored<>(userId, event));
             }

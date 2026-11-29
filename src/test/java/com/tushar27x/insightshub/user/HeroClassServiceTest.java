@@ -10,6 +10,7 @@ import com.tushar27x.insightshub.hero.HeroProperties;
 import com.tushar27x.insightshub.hero.HeroState;
 import com.tushar27x.insightshub.hero.HeroWriter;
 import com.tushar27x.insightshub.hero.InMemoryHeroRepository;
+import com.tushar27x.insightshub.hero.InMemoryXpAwardsRepository;
 import com.tushar27x.insightshub.repository.DailyContributionsRepository;
 import com.tushar27x.insightshub.repository.InsightsRepository;
 import com.tushar27x.insightshub.repository.UsersRepository;
@@ -64,7 +65,7 @@ class HeroClassServiceTest {
     private final SyncService syncService = mock(SyncService.class);
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final HeroClassService service = new HeroClassService(usersRepository, insightsRepository, heroes,
-            new HeroWriter(heroes, usersRepository),
+            new HeroWriter(heroes, usersRepository, new InMemoryXpAwardsRepository()),
             new HeroQueryService(usersRepository, insightsRepository, heroes, activity, properties, clock),
             syncService, properties, clock);
     private Users user;
@@ -149,7 +150,7 @@ class HeroClassServiceTest {
         // 20:00 UTC on Friday is already Saturday 01:30 in Kolkata
         Clock late = Clock.fixed(Instant.parse("2026-10-16T20:00:00Z"), ZoneOffset.UTC);
         HeroClassService lateService = new HeroClassService(usersRepository, insightsRepository, heroes,
-                new HeroWriter(heroes, usersRepository),
+                new HeroWriter(heroes, usersRepository, new InMemoryXpAwardsRepository()),
                 new HeroQueryService(usersRepository, insightsRepository, heroes, activity, properties, late),
                 syncService, properties, late);
 

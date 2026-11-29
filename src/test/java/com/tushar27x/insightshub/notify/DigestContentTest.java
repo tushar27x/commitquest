@@ -49,6 +49,8 @@ class DigestContentTest {
                 .isEqualTo("A rest day: your hero rested and lost nothing.");
         assertThat(DigestContent.describe(event(HeroEventType.CLASS_CHANGED, MON, pin)))
                 .isEqualTo("Your class changed from Rogue to Wizard.");
+        assertThat(DigestContent.describe(event(HeroEventType.XP_BONUS, MON, Map.of("type", "ARENA_ON", "xp", 40))))
+                .isEqualTo("You earned 40 bonus XP.");
     }
 
     @Test

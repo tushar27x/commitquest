@@ -52,6 +52,7 @@ public record DigestContent(List<Line> headlines, List<Line> also, String subjec
             case LIFE_GAINED -> "A " + number(event, "streak") + "-day streak won back a heart: "
                     + hearts(number(event, "lives")) + " now.";
             case RESTED -> "A rest day: your hero rested and lost nothing.";
+            case XP_BONUS -> "You earned " + number(event, "xp") + " bonus XP.";
             case CLASS_CHANGED -> "Your class changed from " + className(event.details().get("from")) + " to "
                     + className(event.details().get("to")) + ".";
         };

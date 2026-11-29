@@ -47,7 +47,7 @@ Branch `spec/001-xp-v3-data`; the three documents are the first commit.
 
 ## T7 · Awards: pure rules and the writer (tests first)
 
-- [ ] **Goal:** the `version` compare-and-set on `updateState` and the award update; `XpAwards.due`, `XP_BONUS` event with `ref`, `XpAwardsRepository`, `HeroWriter.award` in one transaction with the version compare-and-set.
+- [x] **Goal:** the `version` compare-and-set on `updateState` and the award update; `XpAwards.due`, `XP_BONUS` event with `ref`, `XpAwardsRepository`, `HeroWriter.award` in one transaction with the version compare-and-set.
 - **Files:** `hero/XpAwards.java`, `hero/HeroEvent*.java`, `repository/XpAwardsRepository.java`, `repository/HeroRepository.java` (event `ref`), `hero/HeroWriter.java`, `XpAwardsTest`, `it/HeroAwardIT.java`
 - **Check:** `./mvnw -q test -Dtest=XpAwardsTest` then `./mvnw -q verify -Dit.test='HeroAwardIT,HeroRepositoryIT' -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC6, AC7, AC8

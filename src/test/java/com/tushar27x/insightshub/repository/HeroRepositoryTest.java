@@ -47,7 +47,24 @@ class HeroRepositoryTest {
 
     @Test
     void theStateMovesOnlyFromWhereItWasRead() {
-        assertThat(repository.updateStateSql).contains("WHERE user_id = ? AND last_evaluated_on = ?");
+        assertThat(repository.updateStateSql).contains("WHERE user_id = ? AND last_evaluated_on = ? AND version = ?");
+    }
+
+    @Test
+    void anAwardMovesTheStateOnlyFromTheVersionItRead() {
+        assertThat(repository.updateStateForAwardSql).contains("WHERE user_id = ? AND version = ?")
+                .doesNotContain("last_evaluated_on");
+    }
+
+    @Test
+    void theEventsRefIsPartOfWhatIsWritten() {
+        repository.insertEvents(ID, List.of(new HeroEvent(HeroEventType.XP_BONUS, OCT_14,
+                Map.of("type", "ARENA_ON", "xp", 40), "ARENA_ON")));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Object[]>> rows = ArgumentCaptor.forClass(List.class);
+        verify(jdbc).batchUpdate(eq(repository.insertEventSql), rows.capture());
+        assertThat(rows.getValue().get(0)[4]).isEqualTo("ARENA_ON");
     }
 
     @Test
@@ -67,7 +84,7 @@ class HeroRepositoryTest {
         assertThat(rows.getValue()).hasSize(2);
         assertThat(rows.getValue().get(0)).startsWith(ID, "LIFE_LOST", OCT_14);
         assertThat((String) rows.getValue().get(0)[3]).contains("\"lives\":0").contains("\"reason\":\"NO_ACTIVITY\"");
-        assertThat(rows.getValue().get(1)).containsExactly(ID, "FAINTED", OCT_14, "{}");
+        assertThat(rows.getValue().get(1)).containsExactly(ID, "FAINTED", OCT_14, "{}", "");
     }
 
     @Test

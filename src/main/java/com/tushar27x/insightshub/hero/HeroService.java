@@ -6,6 +6,7 @@ import com.tushar27x.insightshub.repository.DailyContributionsRepository;
 import com.tushar27x.insightshub.repository.DailyContributionsRepository.DayCounts;
 import com.tushar27x.insightshub.repository.HeroRepository;
 import com.tushar27x.insightshub.repository.HeroRepository.Candidate;
+import com.tushar27x.insightshub.repository.HeroRepository.StoredHero;
 import com.tushar27x.insightshub.repository.UsersRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -78,11 +79,11 @@ public class HeroService {
      * @return how many days were settled: 0 if none were due, the user has no hero yet, or another run got there first
      */
     public int evaluate(long userId) {
-        Optional<HeroState> stored = heroes.findState(userId);
+        Optional<StoredHero> stored = heroes.findStored(userId);
         if (stored.isEmpty()) {
             return 0;
         }
-        HeroState state = stored.get();
+        HeroState state = stored.get().state();
         Users user = load(userId);
         ZoneId zone = zoneOf(user.getTimezone());
         Instant now = clock.instant();
@@ -93,7 +94,7 @@ public class HeroService {
 
         Map<LocalDate, DayCounts> counts = activity.findCounts(userId, due.getFirst(), due.getLast());
         CatchUp catchUp = HeroRules.evaluateDays(state, heroDays(due, counts, user, zone));
-        if (!writer.apply(userId, state.lastEvaluatedOn(), catchUp, now)) {
+        if (!writer.apply(userId, state.lastEvaluatedOn(), stored.get().version(), catchUp, now)) {
             log.info("Hero for '{}': {} to {} already settled by another run", user.getLogin(), due.getFirst(), due.getLast());
             return 0;
         }
