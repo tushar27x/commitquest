@@ -44,6 +44,7 @@ class HeroServiceTest {
     private static final ZoneId KOLKATA = ZoneId.of("Asia/Kolkata");
     private static final ZoneId LOS_ANGELES = ZoneId.of("America/Los_Angeles");
     private static final LocalDate OCT_12 = LocalDate.of(2026, 10, 12); // a Monday
+    private static final LocalDate OCT_1 = LocalDate.of(2026, 10, 1);
     private static final LocalDate OCT_13 = OCT_12.plusDays(1);
     private static final LocalDate OCT_14 = OCT_12.plusDays(2);
     private static final LocalDate OCT_15 = OCT_12.plusDays(3);
@@ -96,7 +97,7 @@ class HeroServiceTest {
         // 20:00 UTC on Oct 15 is 01:30 on Oct 16 in Kolkata, so yesterday is Oct 15
         assertThat(serviceAt("2026-10-15T20:00:00Z").seedIfMissing(ID)).isTrue();
 
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 13, 3, 3, OCT_15));
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 2, 13, 3, 3, OCT_15, new HeroState.Progress(3, 0, 0, OCT_12, 3, OCT_1, 3)));
         assertThat(heroes.eventsOf(ID)).isEmpty();
     }
 
@@ -131,7 +132,7 @@ class HeroServiceTest {
         assertThat(heroes.states.get(ID).lastEvaluatedOn()).isEqualTo(OCT_14);
 
         assertThat(serviceAt("2026-10-16T00:30:00Z").evaluate(ID)).isEqualTo(1);
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(1, 13, 3, 1, OCT_15));
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(1, 1, 13, 3, 1, OCT_15, new HeroState.Progress(0, 0, 0, OCT_12, 1, OCT_1, 1)));
     }
 
     @Test
@@ -142,7 +143,7 @@ class HeroServiceTest {
         assertThat(serviceAt("2026-10-16T09:00:00Z").evaluate(ID)).isEqualTo(3);
 
         // Oct 13: +10 XP → level 3 (level 2 costs 39), streak 6 = 2 × 3 → +1 heart. Oct 14: lose it. Oct 15: last heart → level 2
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 3, 0, 3, 0, OCT_15));
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 3, 0, 3, 0, OCT_15, new HeroState.Progress(0, 0, 2, OCT_12, 1, OCT_1, 1)));
         assertThat(heroes.eventsOf(ID)).extracting(HeroEvent::type, HeroEvent::onDate).containsExactly(
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, OCT_13),
                 org.assertj.core.groups.Tuple.tuple(LIFE_GAINED, OCT_13),

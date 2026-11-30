@@ -33,7 +33,7 @@ Branch `spec/002-xp-v3-rules`; the three documents are the first commit.
 
 ## T5 · Welcome, comeback and the recurring bonuses (tests first)
 
-- [ ] **Goal:** welcome, comeback, weekly, monthly and streak-milestone rules with their counters, event order and refs; `evaluateDays` equals one-by-one; `seed` initialises `Progress`.
+- [x] **Goal:** welcome, comeback, weekly, monthly and streak-milestone rules with their counters, event order and refs; `evaluateDays` equals one-by-one; `seed` initialises `Progress`.
 - **Files:** `hero/HeroRules.java`, `HeroRulesTest`
 - **Check:** `./mvnw -q test -Dtest=HeroRulesTest`
 - **Covers:** AC2, AC3, AC4, AC5, AC7

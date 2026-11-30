@@ -1,9 +1,13 @@
 package com.tushar27x.insightshub.hero;
 
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.temporal.IsoFields;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -35,8 +39,18 @@ public final class HeroRules {
     /** {@code base + depth + variety} never exceeds this. */
     public static final int RAW_CAP = 30;
     public static final int WELCOME_XP = 10;
+    public static final int WELCOME_DAYS = 7;
     /** The comeback multiplier floor, in thirtieths: 1.5x. */
     static final int COMEBACK_MULTIPLIER_30 = 45;
+    public static final int WEEK_TARGET = 5;
+    public static final int MONTH_TARGET = 20;
+    public static final int WEEKLY_XP = 20;
+    public static final int MONTHLY_XP = 100;
+    /** The streak lengths that pay a bonus, and what each pays. */
+    public static final Map<Integer, Integer> STREAK_MILESTONES = Map.of(7, 25, 14, 50, 30, 100, 60, 200, 100, 300);
+    /** Missed days (heart-costing) that start a comeback, and how many active days it lasts. */
+    public static final int COMEBACK_AFTER_MISSED = 3;
+    public static final int COMEBACK_DAYS = 3;
     /** First login: XP for the active days in this many days, up to yesterday. */
     public static final int SEED_DAYS = 90;
     /** GitHub's data can lag, so a day is settled this long after it ends (local time). */
@@ -94,7 +108,7 @@ public final class HeroRules {
     public static DayResult evaluateDay(HeroState state, HeroDay day) {
         LocalDate next = state.lastEvaluatedOn().plusDays(1);
         if (day.date().isBefore(next)) {
-            return new DayResult(state, List.of(), 0, null);
+            return new DayResult(state, List.of(), 0, null, List.of());
         }
         if (day.date().isAfter(next)) {
             throw new IllegalArgumentException("Next day to settle is " + next + ", got " + day.date());
@@ -105,31 +119,54 @@ public final class HeroRules {
         int xp = state.xp();
         int lives = state.lives();
         int streak = state.streak();
-        List<HeroEvent> events = new ArrayList<>(2);
+        List<HeroEvent> bonusEvents = new ArrayList<>(2);
+        List<HeroEvent> events = new ArrayList<>(3);
+        List<Bonus> bonuses = new ArrayList<>(2);
         int xpGained = 0;
         XpParts parts = null;
 
+        // the week and month counters roll over on a new Monday or a new month, whatever the day was
+        HeroState.Progress p = state.progress();
+        LocalDate weekStart = day.date().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate monthStart = day.date().withDayOfMonth(1);
+        int weekActive = weekStart.equals(p.weekStart()) ? p.weekActive() : 0;
+        int monthActive = monthStart.equals(p.monthStart()) ? p.monthActive() : 0;
+        int welcomeLeft = p.welcomeLeft();
+        int comebackLeft = p.comebackLeft();
+        int missedRun = p.missedRun();
+
         if (day.active()) {
-            parts = dailyXp(day, streak, state.progress());
+            if (missedRun >= COMEBACK_AFTER_MISSED) {
+                comebackLeft = COMEBACK_DAYS; // set before the multiplier is chosen
+            }
+            missedRun = 0;
+            parts = dailyXp(day, streak, new HeroState.Progress(welcomeLeft, comebackLeft, missedRun, weekStart,
+                    weekActive, monthStart, monthActive));
             xpGained = parts.total();
             xp += xpGained;
-            boolean first = true;
-            while (xp >= xpForNext(level)) { // a big day can cross several levels
-                xp -= xpForNext(level);
-                events.add(new HeroEvent(HeroEventType.LEVEL_UP, day.date(), Map.of("from", level, "to", level + 1),
-                        first ? "" : "to:" + (level + 1)));
-                first = false;
-                level++;
-                peak = Math.max(peak, level);
-            }
+            welcomeLeft = Math.max(0, welcomeLeft - 1);
+            comebackLeft = Math.max(0, comebackLeft - 1);
+            weekActive++;
+            monthActive++;
             streak++;
-            if (streak % STREAK_FOR_LIFE == 0 && lives < MAX_LIVES) {
-                lives++;
-                events.add(new HeroEvent(HeroEventType.LIFE_GAINED, day.date(), Map.of("lives", lives, "streak", streak)));
+            if (weekActive == WEEK_TARGET) {
+                bonuses.add(weekly(weekStart));
+            }
+            Integer milestone = STREAK_MILESTONES.get(streak);
+            if (milestone != null) {
+                bonuses.add(new Bonus("streak:" + streak + ":" + day.date(), "STREAK_" + streak, milestone));
+            }
+            if (monthActive == MONTH_TARGET) {
+                bonuses.add(new Bonus("monthly:" + YearMonth.from(monthStart), "MONTHLY", MONTHLY_XP));
             }
         } else if (day.restDay()) {
+            weekActive++; // a rest day counts towards the week, not the month
+            if (weekActive == WEEK_TARGET) {
+                bonuses.add(weekly(weekStart));
+            }
             events.add(new HeroEvent(HeroEventType.RESTED, day.date(), Map.of()));
         } else if (!day.signUpDay()) {
+            missedRun++;
             lives--;
             streak = 0;
             events.add(new HeroEvent(HeroEventType.LIFE_LOST, day.date(), Map.of("lives", lives, "reason", NO_ACTIVITY)));
@@ -144,8 +181,48 @@ public final class HeroRules {
                 lives = MAX_LIVES;
             }
         }
-        return new DayResult(new HeroState(level, peak, xp, lives, streak, day.date(), state.progress()),
-                List.copyOf(events), xpGained, parts);
+
+        // bonuses go on top of the day's XP, flat; then one loop crosses every level the total pays for
+        for (Bonus bonus : bonuses) {
+            xp += bonus.xp();
+            bonusEvents.add(new HeroEvent(HeroEventType.XP_BONUS, day.date(),
+                    Map.of("type", bonus.type(), "xp", bonus.xp()), bonus.key()));
+        }
+        List<HeroEvent> ordered = new ArrayList<>(bonusEvents);
+        boolean first = true;
+        while (xp >= xpForNext(level)) {
+            xp -= xpForNext(level);
+            ordered.add(new HeroEvent(HeroEventType.LEVEL_UP, day.date(), Map.of("from", level, "to", level + 1),
+                    first ? "" : "to:" + (level + 1)));
+            first = false;
+            level++;
+            peak = Math.max(peak, level);
+        }
+        if (day.active() && streak % STREAK_FOR_LIFE == 0 && lives < MAX_LIVES) {
+            lives++;
+            events.add(new HeroEvent(HeroEventType.LIFE_GAINED, day.date(), Map.of("lives", lives, "streak", streak)));
+        }
+        ordered.addAll(events); // RESTED / LIFE_LOST / LEVEL_DOWN / FAINTED / LIFE_GAINED, in the order they happened
+        ordered.sort(java.util.Comparator.comparingInt(e -> order(e.type())));
+        HeroState.Progress progress = new HeroState.Progress(welcomeLeft, comebackLeft, missedRun, weekStart, weekActive,
+                monthStart, monthActive);
+        return new DayResult(new HeroState(level, peak, xp, lives, streak, day.date(), progress),
+                List.copyOf(ordered), xpGained, parts, List.copyOf(bonuses));
+    }
+
+    /** Within a day: bonuses, then level-ups, then everything else as it happened (a stable sort keeps that). */
+    private static int order(HeroEventType type) {
+        return switch (type) {
+            case XP_BONUS -> 0;
+            case LEVEL_UP -> 1;
+            default -> 2;
+        };
+    }
+
+    private static Bonus weekly(LocalDate weekStart) {
+        int week = weekStart.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
+        int year = weekStart.get(IsoFields.WEEK_BASED_YEAR);
+        return new Bonus("weekly:%d-W%02d".formatted(year, week), "WEEKLY", WEEKLY_XP);
     }
 
     /**
@@ -224,7 +301,13 @@ public final class HeroRules {
         for (LocalDate date = lastDay; active.contains(date); date = date.minusDays(1)) {
             streak++;
         }
-        return new HeroState(level, xp, MAX_LIVES, streak, lastDay);
+        LocalDate weekStart = lastDay.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate monthStart = lastDay.withDayOfMonth(1);
+        int weekActive = (int) active.stream().filter(d -> !d.isBefore(weekStart)).count();
+        int monthActive = (int) active.stream().filter(d -> !d.isBefore(monthStart)).count();
+        HeroState.Progress progress = new HeroState.Progress(Math.max(0, WELCOME_DAYS - active.size()), 0, 0, weekStart,
+                weekActive, monthStart, monthActive);
+        return new HeroState(level, level, xp, MAX_LIVES, streak, lastDay, progress);
     }
 
     /** XP added outside a day: the state after it and the level-ups it caused, in order. */
@@ -232,14 +315,18 @@ public final class HeroRules {
     }
 
     /**
-     * One settled day: the state after it, its events, the XP it gave (for {@code xp_days}) and how it was made up
-     * ({@code parts} is null on a day that gave nothing).
+     * One settled day: the state after it, its events, the XP it gave (for {@code xp_days}, the daily XP only), how
+     * that was made up ({@code parts} is null on a day that gave nothing) and the flat bonuses paid on top of it.
      */
-    public record DayResult(HeroState state, List<HeroEvent> events, int xpGained, XpParts parts) {
+    public record DayResult(HeroState state, List<HeroEvent> events, int xpGained, XpParts parts, List<Bonus> bonuses) {
 
         public DayResult(HeroState state, List<HeroEvent> events, int xpGained) {
-            this(state, events, xpGained, null);
+            this(state, events, xpGained, null, List.of());
         }
+    }
+
+    /** A recurring bonus paid on a day: {@code key} is its ledger key and its event's ref, {@code type} the event's type. */
+    public record Bonus(String key, String type, int xp) {
     }
 
     /**

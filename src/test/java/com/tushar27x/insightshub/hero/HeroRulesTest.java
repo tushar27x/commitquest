@@ -18,6 +18,7 @@ import static com.tushar27x.insightshub.hero.HeroEventType.LEVEL_UP;
 import static com.tushar27x.insightshub.hero.HeroEventType.LIFE_GAINED;
 import static com.tushar27x.insightshub.hero.HeroEventType.LIFE_LOST;
 import static com.tushar27x.insightshub.hero.HeroEventType.RESTED;
+import static com.tushar27x.insightshub.hero.HeroEventType.XP_BONUS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -30,6 +31,12 @@ class HeroRulesTest {
     /** A hero settled up to Sunday 11 Oct. */
     private static HeroState hero(int level, int xp, int lives, int streak) {
         return new HeroState(level, xp, lives, streak, SUN);
+    }
+
+    /** The state without its week / month / welcome counters, for the tests that are about something else. */
+    private static HeroState plain(HeroState state) {
+        return new HeroState(state.level(), state.peakLevel(), state.xp(), state.lives(), state.streak(),
+                state.lastEvaluatedOn());
     }
 
     private static HeroDay active(LocalDate date) {
@@ -168,7 +175,7 @@ class HeroRulesTest {
         void givesTheDailyXpAndExtendsTheStreak() {
             DayResult result = HeroRules.evaluateDay(hero(2, 20, 2, 4), active(MON)); // 10 x 34/30 = 11
 
-            assertThat(result.state()).isEqualTo(new HeroState(2, 31, 2, 5, MON));
+            assertThat(plain(result.state())).isEqualTo(new HeroState(2, 31, 2, 5, MON));
             assertThat(result.xpGained()).isEqualTo(11);
             assertThat(result.events()).isEmpty();
         }
@@ -234,7 +241,7 @@ class HeroRulesTest {
             DayResult result = HeroRules.evaluateDay(hero(1, 25, 2, 2), active(MON));
 
             assertThat(types(result)).containsExactly(LEVEL_UP, LIFE_GAINED);
-            assertThat(result.state()).isEqualTo(new HeroState(2, 8, 3, 3, MON));
+            assertThat(plain(result.state())).isEqualTo(new HeroState(2, 8, 3, 3, MON));
         }
 
         @Test
@@ -253,7 +260,7 @@ class HeroRulesTest {
         void withoutActivityRestsAndPausesTheStreak() {
             DayResult result = HeroRules.evaluateDay(hero(2, 20, 2, 4), rest(MON, 0));
 
-            assertThat(result.state()).isEqualTo(new HeroState(2, 20, 2, 4, MON));
+            assertThat(plain(result.state())).isEqualTo(new HeroState(2, 20, 2, 4, MON));
             assertThat(result.xpGained()).isZero();
             assertThat(result.events()).containsExactly(new HeroEvent(RESTED, MON, Map.of()));
         }
@@ -262,7 +269,7 @@ class HeroRulesTest {
         void withActivityCountsAsActive() {
             DayResult result = HeroRules.evaluateDay(hero(2, 20, 2, 2), rest(MON, 3));
 
-            assertThat(result.state()).isEqualTo(new HeroState(2, 33, 3, 3, MON)); // 13 x 32/30
+            assertThat(plain(result.state())).isEqualTo(new HeroState(2, 33, 3, 3, MON)); // 13 x 32/30
             assertThat(types(result)).containsExactly(LIFE_GAINED);
         }
 
@@ -295,7 +302,7 @@ class HeroRulesTest {
         void costsAHeartAndBreaksTheStreak() {
             DayResult result = HeroRules.evaluateDay(hero(4, 40, 3, 8), inactive(MON));
 
-            assertThat(result.state()).isEqualTo(new HeroState(4, 40, 2, 0, MON));
+            assertThat(plain(result.state())).isEqualTo(new HeroState(4, 40, 2, 0, MON));
             assertThat(result.xpGained()).isZero();
             assertThat(result.events()).containsExactly(
                     new HeroEvent(LIFE_LOST, MON, Map.of("lives", 2, "reason", "NO_ACTIVITY")));
@@ -305,7 +312,7 @@ class HeroRulesTest {
         void lastHeartLostDropsALevelAndRefillsTheHearts() {
             DayResult result = HeroRules.evaluateDay(hero(5, 60, 1, 0), inactive(MON));
 
-            assertThat(result.state()).isEqualTo(new HeroState(4, 5, 0, 3, 0, MON)); // XP back to the start of level 4
+            assertThat(plain(result.state())).isEqualTo(new HeroState(4, 5, 0, 3, 0, MON)); // XP back to the start of level 4
             assertThat(result.events()).containsExactly(
                     new HeroEvent(LIFE_LOST, MON, Map.of("lives", 0, "reason", "NO_ACTIVITY")),
                     new HeroEvent(LEVEL_DOWN, MON, Map.of("from", 5, "to", 4)));
@@ -315,7 +322,7 @@ class HeroRulesTest {
         void lastHeartLostAtLevelOneFaintsInstead() {
             DayResult result = HeroRules.evaluateDay(hero(1, 20, 1, 0), inactive(MON));
 
-            assertThat(result.state()).isEqualTo(new HeroState(1, 0, 3, 0, MON));
+            assertThat(plain(result.state())).isEqualTo(new HeroState(1, 0, 3, 0, MON));
             assertThat(result.events()).containsExactly(
                     new HeroEvent(LIFE_LOST, MON, Map.of("lives", 0, "reason", "NO_ACTIVITY")),
                     new HeroEvent(FAINTED, MON, Map.of()));
@@ -339,7 +346,7 @@ class HeroRulesTest {
         void withoutActivityCostsNothing() {
             DayResult result = HeroRules.evaluateDay(hero(1, 0, 3, 0), new HeroDay(MON, 0, 0, false, true));
 
-            assertThat(result.state()).isEqualTo(new HeroState(1, 0, 3, 0, MON));
+            assertThat(plain(result.state())).isEqualTo(new HeroState(1, 0, 3, 0, MON));
             assertThat(result.events()).isEmpty();
         }
 
@@ -379,7 +386,7 @@ class HeroRulesTest {
             CatchUp run = HeroRules.evaluateDays(hero(1, 0, 3, 0), List.of(
                     active(MON), inactive(MON.plusDays(1)), inactive(MON.plusDays(2)), active(MON.plusDays(3))));
 
-            assertThat(run.state()).isEqualTo(new HeroState(1, 20, 1, 1, MON.plusDays(3)));
+            assertThat(plain(run.state())).isEqualTo(new HeroState(1, 20, 1, 1, MON.plusDays(3)));
             assertThat(run.days()).extracting(DayResult::xpGained).containsExactly(10, 0, 0, 10);
             assertThat(run.days()).extracting(day -> day.state().streak()).containsExactly(1, 0, 0, 1);
             assertThat(run.events()).extracting(HeroEvent::onDate)
@@ -399,7 +406,7 @@ class HeroRulesTest {
                     LIFE_LOST, LIFE_LOST, LIFE_LOST, LEVEL_DOWN,
                     LIFE_LOST, LIFE_LOST, LIFE_LOST, FAINTED,
                     LIFE_LOST);
-            assertThat(run.state()).isEqualTo(new HeroState(1, 2, 0, 2, 0, MON.plusDays(6)));
+            assertThat(plain(run.state())).isEqualTo(new HeroState(1, 2, 0, 2, 0, MON.plusDays(6)));
         }
 
         @Test
@@ -493,7 +500,7 @@ class HeroRulesTest {
 
             HeroState seeded = HeroRules.seed(active, yesterday);
 
-            assertThat(seeded).isEqualTo(new HeroState(4, 3, 3, 0, yesterday)); // 120 XP: 27 + 39 + 51 = 117 spent
+            assertThat(plain(seeded)).isEqualTo(new HeroState(4, 3, 3, 0, yesterday)); // 120 XP: 27 + 39 + 51 = 117 spent
         }
 
         @Test
@@ -535,7 +542,7 @@ class HeroRulesTest {
 
         @Test
         void aNewAccountStartsAtLevelOne() {
-            assertThat(HeroRules.seed(List.of(), yesterday)).isEqualTo(new HeroState(1, 0, 3, 0, yesterday));
+            assertThat(plain(HeroRules.seed(List.of(), yesterday))).isEqualTo(new HeroState(1, 0, 3, 0, yesterday));
         }
     }
 
@@ -651,6 +658,295 @@ class HeroRulesTest {
         @Test
         void refusesNegativeXp() {
             assertThatThrownBy(() -> HeroRules.addXp(hero(1, 0, 3, 0), -1, MON)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    class Welcome {
+
+        private HeroState.Progress welcome(int left) {
+            return new HeroState.Progress(left, 0, 0, null, 0, null, 0);
+        }
+
+        @Test
+        void addsTenBeforeTheMultiplierAndCountsDown() {
+            HeroState state = new HeroState(5, 5, 0, 3, 0, SUN, welcome(7));
+
+            DayResult first = HeroRules.evaluateDay(state, active(MON));
+
+            assertThat(first.parts().welcome()).isEqualTo(10);
+            assertThat(first.xpGained()).isEqualTo(20);
+            assertThat(first.state().progress().welcomeLeft()).isEqualTo(6);
+        }
+
+        @Test
+        void isMultipliedByTheStreak() {
+            HeroState state = new HeroState(5, 5, 0, 3, 30, SUN, welcome(3));
+
+            assertThat(HeroRules.evaluateDay(state, active(MON)).xpGained()).isEqualTo(40); // (10 + 10) x 2.0
+        }
+
+        @Test
+        void paysOnTheFirstSevenActiveDaysOnly() {
+            HeroState state = new HeroState(9, 9, 0, 3, 0, SUN, welcome(7));
+            List<HeroDay> days = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                days.add(active(MON.plusDays(i)));
+            }
+
+            CatchUp run = HeroRules.evaluateDays(state, days);
+
+            assertThat(run.days().subList(0, 7)).allSatisfy(d -> assertThat(d.parts().welcome()).isEqualTo(10));
+            assertThat(run.days().get(7).parts().welcome()).isZero();
+            assertThat(run.state().progress().welcomeLeft()).isZero();
+        }
+
+        @Test
+        void aRestDayWithNoActivityDoesNotUseOne() {
+            HeroState state = new HeroState(5, 5, 0, 3, 4, SUN, welcome(5));
+
+            DayResult result = HeroRules.evaluateDay(state, rest(MON, 0));
+
+            assertThat(result.xpGained()).isZero();
+            assertThat(result.state().progress().welcomeLeft()).isEqualTo(5);
+            assertThat(result.state().streak()).isEqualTo(4);
+        }
+    }
+
+    @Nested
+    class Comeback {
+
+        @Test
+        void afterThreeMissedDaysTheNextThreeActiveDaysGetAtLeastOneAndAHalf() {
+            HeroState state = hero(5, 0, 3, 0);
+            CatchUp run = HeroRules.evaluateDays(state, List.of(inactive(MON), inactive(MON.plusDays(1)),
+                    inactive(MON.plusDays(2)), active(MON.plusDays(3)), active(MON.plusDays(4)),
+                    active(MON.plusDays(5)), active(MON.plusDays(6))));
+
+            // lives hit 0 on the third miss: level 4, hearts back to 3; then 15, 15, 15 and an ordinary 11
+            assertThat(run.days().subList(3, 7)).extracting(DayResult::xpGained).containsExactly(15, 15, 15, 11);
+            assertThat(run.days().get(3).parts().comeback()).isTrue();
+            assertThat(run.days().get(6).parts().comeback()).isFalse();
+            assertThat(run.state().progress().comebackLeft()).isZero();
+        }
+
+        @Test
+        void twoMissedDaysAreNotEnough() {
+            CatchUp run = HeroRules.evaluateDays(hero(5, 0, 3, 0), List.of(inactive(MON), inactive(MON.plusDays(1)),
+                    active(MON.plusDays(2))));
+
+            assertThat(run.days().get(2).xpGained()).isEqualTo(10);
+            assertThat(run.days().get(2).parts().comeback()).isFalse();
+        }
+
+        @Test
+        void restDaysInBetweenNeitherCountAsMissedNorBreakTheRun() {
+            CatchUp run = HeroRules.evaluateDays(hero(5, 0, 3, 0), List.of(inactive(MON), inactive(MON.plusDays(1)),
+                    rest(MON.plusDays(2), 0), inactive(MON.plusDays(3)), active(MON.plusDays(4))));
+
+            assertThat(run.days().get(4).parts().comeback()).isTrue();
+            assertThat(run.days().get(4).xpGained()).isEqualTo(15);
+        }
+
+        @Test
+        void aHigherStreakMultiplierWins() {
+            HeroState state = new HeroState(5, 5, 0, 3, 0, SUN, new HeroState.Progress(0, 3, 0, null, 0, null, 0));
+            HeroState rich = new HeroState(5, 5, 0, 3, 30, SUN, new HeroState.Progress(0, 3, 0, null, 0, null, 0));
+
+            assertThat(HeroRules.evaluateDay(state, active(MON)).xpGained()).isEqualTo(15);
+            assertThat(HeroRules.evaluateDay(rich, active(MON)).xpGained()).isEqualTo(20);
+        }
+    }
+
+    @Nested
+    class RecurringBonuses {
+
+        private HeroState.Progress week(int active) {
+            return new HeroState.Progress(0, 0, 0, MON, active, MON.withDayOfMonth(1), 0);
+        }
+
+        @Test
+        void weeklyPaysOnTheFifthActiveDayOnceWithItsEventAndLedgerKey() {
+            HeroState state = new HeroState(9, 9, 0, 3, 0, SUN, HeroState.Progress.NONE);
+            List<HeroDay> days = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                days.add(active(MON.plusDays(i)));
+            }
+
+            CatchUp run = HeroRules.evaluateDays(state, days);
+
+            assertThat(run.days().get(3).bonuses()).isEmpty();
+            assertThat(run.days().get(4).bonuses()).containsExactly(new HeroRules.Bonus("weekly:2026-W42", "WEEKLY", 20));
+            assertThat(run.days().get(5).bonuses()).isEmpty();
+            assertThat(run.days().get(4).events()).contains(new HeroEvent(XP_BONUS, MON.plusDays(4),
+                    Map.of("type", "WEEKLY", "xp", 20), "weekly:2026-W42"));
+        }
+
+        @Test
+        void restDaysCountTowardsTheWeek() {
+            HeroState state = new HeroState(9, 9, 0, 3, 0, MON.plusDays(3), week(4));
+
+            DayResult result = HeroRules.evaluateDay(state, rest(MON.plusDays(4), 0));
+
+            assertThat(result.bonuses()).extracting(HeroRules.Bonus::type).containsExactly("WEEKLY");
+            assertThat(result.xpGained()).isZero();
+            assertThat(result.state().xp()).isEqualTo(20);
+        }
+
+        @Test
+        void aNewMondayStartsANewWeekAndFourPlusOneIsNotFive() {
+            HeroState state = new HeroState(9, 9, 0, 3, 3, SUN.plusDays(7), new HeroState.Progress(0, 0, 0, MON, 4, MON.withDayOfMonth(1), 4));
+
+            DayResult monday = HeroRules.evaluateDay(state, active(MON.plusDays(7)));
+
+            assertThat(monday.bonuses()).isEmpty();
+            assertThat(monday.state().progress().weekStart()).isEqualTo(MON.plusDays(7));
+            assertThat(monday.state().progress().weekActive()).isEqualTo(1);
+        }
+
+        @Test
+        void monthlyPaysOnTheTwentiethActiveDayNotTheNineteenth() {
+            HeroState.Progress nineteen = new HeroState.Progress(0, 0, 0, MON, 0, MON.withDayOfMonth(1), 18);
+            HeroState.Progress twentieth = new HeroState.Progress(0, 0, 0, MON, 0, MON.withDayOfMonth(1), 19);
+
+            assertThat(HeroRules.evaluateDay(new HeroState(9, 9, 0, 3, 0, SUN, nineteen), active(MON)).bonuses()).isEmpty();
+            assertThat(HeroRules.evaluateDay(new HeroState(9, 9, 0, 3, 0, SUN, twentieth), active(MON)).bonuses())
+                    .containsExactly(new HeroRules.Bonus("monthly:2026-10", "MONTHLY", 100));
+        }
+
+        @Test
+        void aRestDayWithoutActivityIsNotAnActiveDayForTheMonth() {
+            HeroState.Progress p = new HeroState.Progress(0, 0, 0, MON, 0, MON.withDayOfMonth(1), 19);
+
+            DayResult result = HeroRules.evaluateDay(new HeroState(9, 9, 0, 3, 0, SUN, p), rest(MON, 0));
+
+            assertThat(result.bonuses()).isEmpty();
+            assertThat(result.state().progress().monthActive()).isEqualTo(19);
+        }
+
+        @Test
+        void aNewMonthResetsTheMonthCounter() {
+            LocalDate oct31 = LocalDate.of(2026, 10, 31);
+            HeroState.Progress p = new HeroState.Progress(0, 0, 0, LocalDate.of(2026, 10, 26), 0, LocalDate.of(2026, 10, 1), 19);
+
+            DayResult nov1 = HeroRules.evaluateDay(new HeroState(9, 9, 0, 3, 0, oct31, p), active(oct31.plusDays(1)));
+
+            assertThat(nov1.bonuses()).isEmpty();
+            assertThat(nov1.state().progress().monthStart()).isEqualTo(LocalDate.of(2026, 11, 1));
+            assertThat(nov1.state().progress().monthActive()).isEqualTo(1);
+        }
+
+        @Test
+        void streakMilestonesPayAtSixSevenEightAndAgainForARebuiltStreak() {
+            assertThat(HeroRules.evaluateDay(hero(9, 0, 3, 5), active(MON)).bonuses()).isEmpty();
+            DayResult seven = HeroRules.evaluateDay(hero(9, 0, 3, 6), active(MON));
+            assertThat(seven.bonuses()).containsExactly(new HeroRules.Bonus("streak:7:2026-10-12", "STREAK_7", 25));
+            assertThat(HeroRules.evaluateDay(hero(9, 0, 3, 7), active(MON)).bonuses()).isEmpty();
+
+            // a run rebuilt weeks later pays again, under the date it was reached
+            HeroState later = new HeroState(9, 9, 0, 3, 6, MON.plusDays(39), HeroState.Progress.NONE);
+            assertThat(HeroRules.evaluateDay(later, active(MON.plusDays(40))).bonuses().get(0).key())
+                    .isEqualTo("streak:7:2026-11-21");
+        }
+
+        @Test
+        void everyMilestonePaysItsAmount() {
+            Map<Integer, Integer> expected = Map.of(7, 25, 14, 50, 30, 100, 60, 200, 100, 300);
+            expected.forEach((streak, xp) -> assertThat(HeroRules.evaluateDay(hero(20, 0, 3, streak - 1), active(MON)).bonuses())
+                    .extracting(HeroRules.Bonus::xp).containsExactly(xp));
+        }
+
+        @Test
+        void bonusesAreNotMultiplied() {
+            HeroState state = new HeroState(20, 20, 0, 3, 29, MON.plusDays(3), week(4));
+
+            DayResult result = HeroRules.evaluateDay(state, active(MON.plusDays(4)));
+
+            assertThat(result.xpGained()).isEqualTo(19); // 10 x 59/30, the streak bonus and weekly stay flat
+            assertThat(result.bonuses()).extracting(HeroRules.Bonus::xp).containsExactly(20, 100);
+            assertThat(result.state().xp()).isEqualTo(19 + 20 + 100);
+        }
+
+        @Test
+        void eventsComeBonusesThenLevelUpsThenLife() {
+            // 26 + 19 (the day) + 20 (weekly) + 100 (the 30-day streak) = 165: three levels, 48 over
+            HeroState state = new HeroState(1, 1, 26, 2, 29, MON.plusDays(3), week(4));
+
+            DayResult result = HeroRules.evaluateDay(state, active(MON.plusDays(4)));
+
+            assertThat(types(result)).containsExactly(XP_BONUS, XP_BONUS, LEVEL_UP, LEVEL_UP, LEVEL_UP, LIFE_GAINED);
+            assertThat(result.state().level()).isEqualTo(4);
+            assertThat(result.state().xp()).isEqualTo(48);
+            assertThat(result.state().peakLevel()).isEqualTo(4);
+            assertThat(result.events().get(2).ref()).isEmpty();
+            assertThat(result.events().get(3).ref()).isEqualTo("to:3");
+            assertThat(result.events().get(4).ref()).isEqualTo("to:4");
+        }
+    }
+
+    @Nested
+    class CatchingUp {
+
+        @Test
+        void aMonthOfDaysSettledTogetherEqualsSettledOneByOne() {
+            HeroState state = new HeroState(2, 2, 5, 3, 5, MON.minusDays(1),
+                    new HeroState.Progress(7, 0, 0, null, 0, null, 0));
+            List<HeroDay> days = new ArrayList<>();
+            for (int i = 0; i < 40; i++) {
+                LocalDate date = MON.plusDays(i);
+                days.add(switch (i % 9) {
+                    case 3, 4, 5 -> inactive(date);
+                    case 6 -> rest(date, 0);
+                    case 7 -> rest(date, 2);
+                    default -> new HeroDay(date, 1 + i % 4, 0, false, false,
+                            new ContributionKinds(1 + i % 3, i % 2, i % 3 == 0 ? 1 : 0, 0));
+                });
+            }
+
+            CatchUp together = HeroRules.evaluateDays(state, days);
+
+            HeroState one = state;
+            List<HeroEvent> events = new ArrayList<>();
+            List<HeroRules.Bonus> bonuses = new ArrayList<>();
+            for (HeroDay day : days) {
+                DayResult result = HeroRules.evaluateDay(one, day);
+                one = result.state();
+                events.addAll(result.events());
+                bonuses.addAll(result.bonuses());
+            }
+            assertThat(together.state()).isEqualTo(one);
+            assertThat(together.events()).isEqualTo(events);
+            assertThat(together.days().stream().flatMap(d -> d.bonuses().stream()).toList()).isEqualTo(bonuses);
+            assertThat(bonuses).isNotEmpty(); // the month has a weekly bonus at least
+        }
+    }
+
+    @Nested
+    class SeedProgress {
+
+        private final LocalDate wed = LocalDate.of(2026, 10, 14); // the week starts Monday 12 Oct, the month 1 Oct
+
+        @Test
+        void aNewUserHasAllSevenWelcomeDaysAndAVeteranNone() {
+            assertThat(HeroRules.seed(List.of(), wed).progress().welcomeLeft()).isEqualTo(7);
+            assertThat(HeroRules.seed(List.of(wed, wed.minusDays(5), wed.minusDays(9)), wed).progress().welcomeLeft()).isEqualTo(4);
+            List<LocalDate> ninety = new ArrayList<>();
+            for (int i = 0; i < 90; i++) {
+                ninety.add(wed.minusDays(i));
+            }
+            assertThat(HeroRules.seed(ninety, wed).progress().welcomeLeft()).isZero();
+        }
+
+        @Test
+        void theWeekAndMonthCountersCoverTheSeededDays() {
+            HeroState.Progress p = HeroRules.seed(List.of(wed, wed.minusDays(1), wed.minusDays(3), wed.minusDays(20)), wed).progress();
+
+            assertThat(p.weekStart()).isEqualTo(LocalDate.of(2026, 10, 12));
+            assertThat(p.weekActive()).isEqualTo(2);
+            assertThat(p.monthStart()).isEqualTo(LocalDate.of(2026, 10, 1));
+            assertThat(p.monthActive()).isEqualTo(3); // Oct 14, 13 and 11; the 20th back is September
+            assertThat(p.comebackLeft()).isZero();
+            assertThat(p.missedRun()).isZero();
         }
     }
 
