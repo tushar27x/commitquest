@@ -84,7 +84,7 @@ Returns 200 with `fixtures/hero.json`. Before the first sync, 404 (the hero is c
 
 | Field | Type | Notes |
 |---|---|---|
-| `level`, `xp`, `xp_for_next` | int | `xp` is progress inside the current level. `xp_for_next = 50 × level` |
+| `level`, `xp`, `xp_for_next` | int | `xp` is progress inside the current level. `xp_for_next = 15 + 12 × level` |
 | `peak_level` | int | The highest level the hero ever reached, `>= level` (spec 001). It rises with a level-up and a level-down never lowers it, so gear (#90) follows it. The level badge and the Arena still show `level`. Existing heroes got `peak_level = level` when it was introduced |
 | `lives`, `max_lives` | int | `max_lives` is always 3 |
 | `streak` | int | Consecutive active days. Rest days pause it |
@@ -106,7 +106,7 @@ Returns 200 with `fixtures/hero-events.json`: `{ events: [{type, on_date, detail
 - Event types: `LIFE_LOST LIFE_GAINED LEVEL_UP LEVEL_DOWN FAINTED RESTED CLASS_CHANGED XP_BONUS`. Clients must render a type they do not know as a generic line (new types are additive).
 - `days` is between 1 and 90, default 30. The window is `today − days … today` in the user's zone (30 on Friday 16 Oct → 16 Sep … 16 Oct). Outside 1–90 → validation 400 with `errors[{field: "days"}]`; not a number → Spring's own 400.
 - 404 before the first sync, like `GET /hero`.
-- `xp_days` has **one row per settled day** in the window, oldest first, up to `last_evaluated_on`. `xp` is the XP that day gave (10 or 0), and `streak` is the streak after it. Inactive days have `xp: 0, streak: 0`; rest days have `xp: 0` and keep the paused streak. Days before sign-up (seeded on first login) have no rows.
+- `xp_days` has **one row per settled day** in the window, oldest first, up to `last_evaluated_on`. `xp` is the daily XP that day gave (an integer, 0 for a day that gave none; **bonuses and awards are not included**), and `streak` is the streak after it. Inactive days have `xp: 0, streak: 0`; rest days have `xp: 0` and keep the paused streak. Days before sign-up (seeded on first login) have no rows.
 - `events` are newest last. Each 0-XP day has a `RESTED` or `LIFE_LOST` event. On one day the order is `LEVEL_UP` before `LIFE_GAINED`, and `LIFE_LOST` before `LEVEL_DOWN` or `FAINTED`.
 
 | Event | `details` |
@@ -115,7 +115,7 @@ Returns 200 with `fixtures/hero-events.json`: `{ events: [{type, on_date, detail
 | `LIFE_GAINED` | `{lives, streak}` |
 | `LEVEL_UP`, `LEVEL_DOWN` | `{from, to}` |
 | `FAINTED`, `RESTED` | `{}` |
-| `XP_BONUS` | `{type, xp}`: a one-time award was paid (spec 001). `type` is `ARENA_ON`, `ALERTS_ON`, `CLASS_CONFIRMED`, `REST_DAYS_SET`, `FIRST_MERGED_PR` or `FIRST_REVIEW`; `xp` is what it paid (40, 20, 15, 10, 25, 25). Each is paid once per user, ever. XP from an award is **not** in `xp_days` (those rows are the daily XP). If it crossed a level the same day also has a `LEVEL_UP` |
+| `XP_BONUS` | `{type, xp}`: a one-time award was paid (spec 001). `type` is `ARENA_ON`, `ALERTS_ON`, `CLASS_CONFIRMED`, `REST_DAYS_SET`, `FIRST_MERGED_PR` or `FIRST_REVIEW`; `xp` is what it paid (40, 20, 15, 10, 25, 25). Each is paid once per user, ever. Spec 002 adds the recurring bonuses, each once per period: `WEEKLY` (+20, five active or rest days in a Monday week), `MONTHLY` (+100, twenty active days in a month) and `STREAK_7`, `STREAK_14`, `STREAK_30`, `STREAK_60`, `STREAK_100` (+25, +50, +100, +200, +300). XP from a bonus is **not** in `xp_days` (those rows are the daily XP). If it crossed a level the same day also has a `LEVEL_UP`; a day can have several `LEVEL_UP` events (one per level, oldest first) |
 | `CLASS_CHANGED` | `{from, to, chosen}`: `from` and `to` are `class.current` before and after, `chosen` is the new stored value (`CLASS` or `null`). Pinning the class you already follow has `from == to` (show "Pinned <CLASS>") |
 
 - The fixture is a 30-day story (`2026-09-16` to `2026-10-15`) that ends exactly in `hero.json`'s state; `lib/api/fixtures.test.ts` checks it against the rules above.

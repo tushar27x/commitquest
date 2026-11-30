@@ -208,7 +208,7 @@ describe("fixtures", () => {
     xp_days.forEach((x, i) => {
       const types = byDay.get(x.on_date)!;
       const prev = xp_days[i - 1]?.streak;
-      check(x.xp === 0 || x.xp === 10, `${x.on_date}: xp ${x.xp} is not 0 or 10`);
+      check(x.xp >= 0, `${x.on_date}: xp ${x.xp} is negative`);
       if (x.xp > 0) {
         check(prev === undefined || x.streak === prev + 1, `${x.on_date}: active day must add 1 to the streak`);
         check(!types.includes("RESTED") && !types.includes("LIFE_LOST"), `${x.on_date}: active day with RESTED/LIFE_LOST`);

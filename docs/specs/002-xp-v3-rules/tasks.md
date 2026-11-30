@@ -54,7 +54,7 @@ Branch `spec/002-xp-v3-rules`; the three documents are the first commit.
 
 ## T8 · Contract, fixtures and web
 
-- [ ] **Goal:** the contract text, fixtures (docs and web copies), `types.ts`, the web logic and copy (`xpToLevel`, `HomeCards`, landing, Journal labels for the new bonus types) and their tests.
+- [x] **Goal:** the contract text, fixtures (docs and web copies), `types.ts`, the web logic and copy (`xpToLevel`, `HomeCards`, landing, Journal labels for the new bonus types) and their tests.
 - **Files:** `docs/api/contract.md`, `docs/api/fixtures/*.json`, `web/public/fixtures/*.json`, `web/lib/api/types.ts`, `web/lib/api/fixtures.test.ts`, `web/lib/hero.ts`, `web/lib/hero.test.ts`, `web/components/home/HomeCards.tsx`, `web/components/landing/data.ts`, `ApiContractIT`, `HeroApiTest`
 - **Check:** `cd web && npm run lint && npm test && npm run build`; `./mvnw -q test -Dtest=HeroApiTest`; `./mvnw -q verify -Dit.test=ApiContractIT -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC11

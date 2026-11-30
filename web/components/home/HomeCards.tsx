@@ -5,7 +5,7 @@ import { SegmentBar } from "@/components/ui/SegmentBar";
 import { buttonClass } from "@/components/ui/pixel-button";
 import type { Hero, HeroEvents } from "@/lib/api/types";
 import { useNow } from "@/lib/clock";
-import { activeDaysToHeart, activeDaysToLevel, heartsAtStake, isRestDay, recentLog, timeLeft, weekCells, type LogTone, type WeekCell } from "@/lib/hero";
+import { activeDaysToHeart, heartsAtStake, isRestDay, recentLog, timeLeft, weekCells, xpToLevel, type LogTone, type WeekCell } from "@/lib/hero";
 import { classAccent } from "@/lib/art";
 
 // Cards set their own shadow: two box-shadow utilities on one element fight over the order.
@@ -14,7 +14,7 @@ const CARD = `${PANEL} shadow-px`;
 
 /** Desktop only: class, level and XP (the phone shows them in the header). */
 export function LevelPanel({ hero }: { hero: Hero }) {
-  const days = activeDaysToLevel(hero);
+  const xpLeft = xpToLevel(hero);
   return (
     <section aria-label="Level" className={`${CARD} hidden gap-3 md:flex`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -32,7 +32,7 @@ export function LevelPanel({ hero }: { hero: Hero }) {
         className="h-3.5 gap-[3px]"
       />
       <p className="text-muted">
-        {days} more active {days === 1 ? "day" : "days"} to LV {hero.level + 1}
+        {xpLeft} XP to LV {hero.level + 1}
       </p>
     </section>
   );
@@ -114,7 +114,7 @@ const CELL: Record<WeekCell["status"], string> = {
   rest: "bg-rest text-muted",
 };
 
-/** Monday to Sunday: +10 active, -1 missed, Z rest, ? today, empty future. */
+/** Monday to Sunday: + active, -1 missed, Z rest, ? today, empty future. */
 export function WeekCard({ hero }: { hero: Hero }) {
   const toHeart = activeDaysToHeart(hero);
   return (
