@@ -3,7 +3,7 @@ import heroFixture from "../public/fixtures/hero.json";
 import insightsFixture from "../public/fixtures/insights.json";
 import type { Hero, HeroClass, Insights } from "./api/types";
 import { CLASS_ORDER } from "./art";
-import { CLASS_SCORING, classAction, classOptions, classSuggestion, cooldownLeft, qualifiedClasses } from "./classes";
+import { CLASS_SCORING, classAction, classOptions, classSuggestion, cooldownLeft, currentPick, qualifiedClasses } from "./classes";
 
 const hero = heroFixture as Hero;
 const scores = (insightsFixture as Insights).archetype_scores;
@@ -94,5 +94,20 @@ describe("CLASS_SCORING", () => {
       expect(signals.reduce((sum, s) => sum + s.weight, 0), archetype).toBe(100);
       expect(tip, archetype).not.toBe("");
     }
+  });
+});
+
+describe("currentPick", () => {
+  it("shows follow-my-top-score (null) until the user taps, when no class is locked", () => {
+    expect(currentPick(null, undefined)).toBeNull();
+  });
+
+  it("shows the locked class until the user taps", () => {
+    expect(currentPick("ROGUE", undefined)).toBe("ROGUE");
+  });
+
+  it("shows what the user tapped, including follow-my-top-score over a locked class", () => {
+    expect(currentPick(null, "MONK")).toBe("MONK");
+    expect(currentPick("ROGUE", null)).toBeNull();
   });
 });

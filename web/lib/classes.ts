@@ -144,6 +144,15 @@ export function classOptions(scores: Record<Archetype, number>, cls: HeroClass):
 export type ClassPick = Archetype | null;
 
 /**
+ * The pick the screen shows: what the user tapped, or, until they tap, what is stored. A user who has not locked a
+ * class (`chosen` null) therefore always sees "follow my top score" on, even if the hero loads or changes after the
+ * screen opened.
+ */
+export function currentPick(chosen: Archetype | null, touched: ClassPick | undefined): ClassPick {
+  return touched === undefined ? chosen : touched;
+}
+
+/**
  * What sending a pick does (B6). Picking the stored choice again is a no-op (200, no cooldown).
  * Pinning the class you already follow (chosen null, pick = top class) is a real change:
  * CLASS_CHANGED with from == to, and the cooldown starts.
