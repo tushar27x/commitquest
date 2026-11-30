@@ -66,6 +66,35 @@ class HeroRepositoryIT {
     }
 
     @Test
+    void theProgressCountersAndTheDaysXpPartsRoundTrip() {
+        LocalDate day = LocalDate.of(2026, 11, 18);
+        HeroState.Progress progress = new HeroState.Progress(4, 2, 1, LocalDate.of(2026, 11, 16), 3,
+                LocalDate.of(2026, 11, 1), 9);
+        heroes.insertState(USER, new HeroState(3, 3, 10, 3, 2, day, progress), Instant.now());
+        assertThat(heroes.findState(USER)).hasValueSatisfying(s -> assertThat(s.progress()).isEqualTo(progress));
+
+        HeroState.Progress next = new HeroState.Progress(3, 1, 0, LocalDate.of(2026, 11, 16), 4,
+                LocalDate.of(2026, 11, 1), 10);
+        assertThat(heroes.updateState(USER, new HeroState(3, 3, 21, 3, 3, day.plusDays(1), next), day, 0L, Instant.now()))
+                .isTrue();
+        assertThat(heroes.findState(USER)).hasValueSatisfying(s -> assertThat(s.progress()).isEqualTo(next));
+
+        // an award doesn't touch the counters
+        assertThat(heroes.updateStateForAward(USER, new HeroState(3, 3, 30, 3, 3, day.plusDays(1)), 1L, Instant.now()))
+                .isTrue();
+        assertThat(heroes.findState(USER)).hasValueSatisfying(s -> {
+            assertThat(s.xp()).isEqualTo(30);
+            assertThat(s.progress()).isEqualTo(next);
+        });
+
+        heroes.insertDays(USER, List.of(new SettledDay(day, 21, 3, java.util.Map.of("base", 10, "depth", 1)),
+                new SettledDay(day.plusDays(1), 0, 0)));
+        List<SettledDay> stored = heroes.findDays(USER, day, day.plusDays(1));
+        assertThat(stored.get(0).parts()).containsEntry("base", 10).containsEntry("depth", 1);
+        assertThat(stored.get(1).parts()).isNull();
+    }
+
+    @Test
     void seedOnceThenCatchUpWritesEachDayOnce() {
         LocalDate today = LocalDate.now(ZoneOffset.UTC); // the user's zone is the default, UTC
         jdbc.update("INSERT INTO v2.daily_contributions (user_id, date, calendar_count) VALUES (?, ?, 3)",
@@ -85,11 +114,12 @@ class HeroRepositoryIT {
 
         List<SettledDay> days = heroes.findDays(USER, today.minusDays(10), today);
         assertThat(days).extracting(SettledDay::onDate).containsExactlyElementsOf(due);
-        assertThat(days.getFirst().xpGained()).isEqualTo(10);
+        assertThat(days.getFirst().xpGained()).isEqualTo(20); // 10 + the welcome 10: the seed counted one active day of seven
         assertThat(days.subList(1, days.size())).allSatisfy(d -> assertThat(d.xpGained()).isZero());
 
         // Oldest first, JSONB details read back: one heart lost per inactive day, 3 → 2 (→ 1).
-        List<HeroEvent> events = heroes.findEvents(USER, today.minusDays(10), today);
+        List<HeroEvent> events = heroes.findEvents(USER, today.minusDays(10), today).stream()
+                .filter(e -> e.type() != HeroEventType.LEVEL_UP).toList(); // the welcome day may also pay a level
         assertThat(events).extracting(HeroEvent::type).containsOnly(HeroEventType.LIFE_LOST).hasSize(due.size() - 1);
         assertThat(events.getFirst().onDate()).isEqualTo(today.minusDays(2));
         assertThat(events.getFirst().details()).containsEntry("lives", 2).containsEntry("reason", "NO_ACTIVITY");

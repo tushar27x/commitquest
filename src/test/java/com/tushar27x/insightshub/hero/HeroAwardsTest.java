@@ -38,7 +38,7 @@ class HeroAwardsTest {
         when(usersRepository.findById(ID)).thenReturn(Optional.of(user));
         awards = new HeroAwards(new HeroWriter(heroes, usersRepository, ledger), ledger, usersRepository,
                 Clock.fixed(NOW, ZoneOffset.UTC));
-        heroes.states.put(ID, new HeroState(1, 0, 3, 0, DAY));
+        heroes.states.put(ID, new HeroState(3, 0, 3, 0, DAY)); // level 3 costs 51: a 40 XP award stays inside it
     }
 
     @Test
@@ -63,13 +63,13 @@ class HeroAwardsTest {
 
     @Test
     void aBoostThatCrossesALevelEmitsALevelUpOnItsOwnRef() {
-        heroes.states.put(ID, new HeroState(1, 30, 3, 0, DAY)); // needs 50: +40 crosses
+        heroes.states.put(ID, new HeroState(1, 20, 3, 0, DAY)); // level 1 costs 27: +40 crosses once
 
         awards.pay(ID, Award.ARENA_ON);
 
         HeroState after = heroes.states.get(ID);
         assertThat(after.level()).isEqualTo(2);
-        assertThat(after.xp()).isEqualTo(20);
+        assertThat(after.xp()).isEqualTo(33); // 20 + 40 - 27
         assertThat(after.peakLevel()).isEqualTo(2);
         assertThat(heroes.eventsOf(ID)).extracting(HeroEvent::type, HeroEvent::ref).containsExactly(
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.XP_BONUS, "ARENA_ON"),
@@ -77,17 +77,31 @@ class HeroAwardsTest {
     }
 
     @Test
+    void aBoostThatCrossesTwoLevelsEmitsTwoLevelUpsWithDistinctRefs() {
+        heroes.states.put(ID, new HeroState(1, 26, 3, 0, DAY)); // +40 = 66 = 27 + 39: levels 2 and 3, nothing over
+
+        awards.pay(ID, Award.ARENA_ON);
+
+        assertThat(heroes.states.get(ID).level()).isEqualTo(3);
+        assertThat(heroes.states.get(ID).xp()).isZero();
+        assertThat(heroes.eventsOf(ID)).extracting(HeroEvent::type, HeroEvent::ref).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.XP_BONUS, "ARENA_ON"),
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ARENA_ON"),
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ARENA_ON:to:3"));
+    }
+
+    @Test
     void twoAwardsOnOneDayKeepBothEvents() {
         awards.pay(ID, Award.ARENA_ON);
         awards.pay(ID, Award.ALERTS_ON);
 
-        // 40 + 20 crosses level 1 (50 XP): one level, 10 XP over, and the level-up belongs to the second award
+        // 40 + 20 crosses level 3 (51 XP): one level, 9 XP over, and the level-up belongs to the second award
         assertThat(heroes.eventsOf(ID)).extracting(HeroEvent::type, HeroEvent::ref).containsExactly(
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.XP_BONUS, "ARENA_ON"),
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.XP_BONUS, "ALERTS_ON"),
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ALERTS_ON"));
-        assertThat(heroes.states.get(ID).level()).isEqualTo(2);
-        assertThat(heroes.states.get(ID).xp()).isEqualTo(10);
+        assertThat(heroes.states.get(ID).level()).isEqualTo(4);
+        assertThat(heroes.states.get(ID).xp()).isEqualTo(9);
     }
 
     @Test
@@ -107,9 +121,9 @@ class HeroAwardsTest {
 
         assertThat(paid).isEqualTo(2); // ALERTS_ON and REST_DAYS_SET; ARENA_ON was already paid
         assertThat(ledger.findTypes(ID)).containsExactlyInAnyOrder("ARENA_ON", "ALERTS_ON", "REST_DAYS_SET");
-        // 40 + 20 + 10 = 70 XP in all: level 2 (level 1 costs 50) with 20 over
-        assertThat(heroes.states.get(ID).level()).isEqualTo(2);
-        assertThat(heroes.states.get(ID).xp()).isEqualTo(20);
+        // 40 + 20 + 10 = 70 XP in all: level 4 (level 3 costs 51) with 19 over
+        assertThat(heroes.states.get(ID).level()).isEqualTo(4);
+        assertThat(heroes.states.get(ID).xp()).isEqualTo(19);
     }
 
     @Test

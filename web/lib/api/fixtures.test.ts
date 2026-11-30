@@ -118,7 +118,7 @@ const baseMoodFor = (lives: number) => (lives >= 3 ? "HAPPY" : lives === 2 ? "OK
 function heroInvariants(h: Hero): string[] {
   const errs: string[] = [];
   const check = (cond: boolean, msg: string) => cond || errs.push(msg);
-  check(h.xp_for_next === 50 * h.level, `xp_for_next ${h.xp_for_next} != 50 × level ${h.level}`);
+  check(h.xp_for_next === 15 + 12 * h.level, `xp_for_next ${h.xp_for_next} != 15 + 12 × level ${h.level}`);
   check(h.peak_level >= h.level, `peak_level ${h.peak_level} below level ${h.level}`);
   check(h.xp >= 0 && h.xp < h.xp_for_next, `xp ${h.xp} outside the level`);
   check(h.max_lives === 3, "max_lives != 3");
@@ -208,7 +208,7 @@ describe("fixtures", () => {
     xp_days.forEach((x, i) => {
       const types = byDay.get(x.on_date)!;
       const prev = xp_days[i - 1]?.streak;
-      check(x.xp === 0 || x.xp === 10, `${x.on_date}: xp ${x.xp} is not 0 or 10`);
+      check(x.xp >= 0, `${x.on_date}: xp ${x.xp} is negative`);
       if (x.xp > 0) {
         check(prev === undefined || x.streak === prev + 1, `${x.on_date}: active day must add 1 to the streak`);
         check(!types.includes("RESTED") && !types.includes("LIFE_LOST"), `${x.on_date}: active day with RESTED/LIFE_LOST`);

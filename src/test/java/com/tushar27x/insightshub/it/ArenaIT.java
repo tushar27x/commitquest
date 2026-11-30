@@ -47,7 +47,7 @@ class ArenaIT {
         jdbc.update("DELETE FROM v2.users WHERE github_id BETWEEN ? AND ?", BASE, BASE + 99); // cascades
         hero(TIED_LOW_ID, "it-tied-a", true, false, "MONK", null, 900, 10);
         hero(TIED_CHOSEN, "it-tied-b", true, false, "ROGUE", "MONK", 900, 10);
-        hero(THIRD, "it-third", true, false, "MONK", null, 899, 44_000);
+        hero(THIRD, "it-third", true, false, "MONK", null, 899, 10_000);
         hero(PRIVATE, "it-private", false, false, "MONK", null, 950, 0);
         hero(REAUTH, "it-reauth", true, true, "MONK", null, 960, 0);
         hero(MOVED_ON, "it-moved-on", true, false, "MONK", "WIZARD", 970, 0);
@@ -59,13 +59,13 @@ class ArenaIT {
         assertThat(arena.page(Archetype.MONK, 3, 0)).containsExactly(
                 new Row(TIED_LOW_ID, "it-tied-a", 900, 10, 3, 1),
                 new Row(TIED_CHOSEN, "it-tied-b", 900, 10, 3, 1),
-                new Row(THIRD, "it-third", 899, 44_000, 3, 3));
+                new Row(THIRD, "it-third", 899, 10_000, 3, 3));
     }
 
     @Test
     void pagesFollowOnWithoutOverlap() {
         assertThat(arena.page(Archetype.MONK, 2, 2)).first()
-                .isEqualTo(new Row(THIRD, "it-third", 899, 44_000, 3, 3));
+                .isEqualTo(new Row(THIRD, "it-third", 899, 10_000, 3, 3));
         assertThat(arena.page(Archetype.MONK, 20, 1_000_000)).isEmpty();
     }
 

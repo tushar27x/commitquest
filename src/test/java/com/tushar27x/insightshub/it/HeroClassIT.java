@@ -51,7 +51,7 @@ class HeroClassIT {
                         {"PALADIN": 44, "BARBARIAN": 44, "WIZARD": 33, "ARTIFICER": 33, "CLERIC": 0, "BARD": 10,
                          "MONK": 52, "ROGUE": 47}""");
         jdbc.update("INSERT INTO v2.hero_state (user_id, level, peak_level, xp, lives, streak, last_evaluated_on) "
-                + "VALUES (?, 7, 7, 140, 2, 1, ?)", USER, LocalDate.parse("2026-10-15"));
+                + "VALUES (?, 7, 7, 39, 2, 1, ?)", USER, LocalDate.parse("2026-10-15"));
     }
 
     @Test

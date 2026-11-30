@@ -170,7 +170,7 @@ export interface Hero {
   peak_level: number;
   /** Progress inside the current level. */
   xp: number;
-  /** `50 × level`. */
+  /** `15 + 12 × level`. */
   xp_for_next: number;
   lives: number;
   /** Always 3. */
@@ -212,7 +212,7 @@ export interface HeroEventDetails {
   RESTED: Record<string, never>;
   /** `from`/`to` are `class.current` before and after; `from === to` when pinning the followed class (B6). */
   CLASS_CHANGED: { from: Archetype; to: Archetype; chosen: Archetype | null };
-  /** A one-time award (spec 001): `type` is `ARENA_ON`, `ALERTS_ON`, `CLASS_CONFIRMED`, `REST_DAYS_SET`, `FIRST_MERGED_PR` or `FIRST_REVIEW`. Not part of `xp_days`. */
+  /** XP paid on top of a day (spec 001, 002): `type` is a one-time award (`ARENA_ON`, `ALERTS_ON`, `CLASS_CONFIRMED`, `REST_DAYS_SET`, `FIRST_MERGED_PR`, `FIRST_REVIEW`) or a recurring bonus (`WEEKLY`, `MONTHLY`, `STREAK_7`, `STREAK_14`, `STREAK_30`, `STREAK_60`, `STREAK_100`). Not part of `xp_days`. */
   XP_BONUS: { type: string; xp: number };
 }
 

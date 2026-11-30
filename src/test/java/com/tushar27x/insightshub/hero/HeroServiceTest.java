@@ -44,6 +44,7 @@ class HeroServiceTest {
     private static final ZoneId KOLKATA = ZoneId.of("Asia/Kolkata");
     private static final ZoneId LOS_ANGELES = ZoneId.of("America/Los_Angeles");
     private static final LocalDate OCT_12 = LocalDate.of(2026, 10, 12); // a Monday
+    private static final LocalDate OCT_1 = LocalDate.of(2026, 10, 1);
     private static final LocalDate OCT_13 = OCT_12.plusDays(1);
     private static final LocalDate OCT_14 = OCT_12.plusDays(2);
     private static final LocalDate OCT_15 = OCT_12.plusDays(3);
@@ -96,7 +97,7 @@ class HeroServiceTest {
         // 20:00 UTC on Oct 15 is 01:30 on Oct 16 in Kolkata, so yesterday is Oct 15
         assertThat(serviceAt("2026-10-15T20:00:00Z").seedIfMissing(ID)).isTrue();
 
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(1, 40, 3, 3, OCT_15));
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 2, 13, 3, 3, OCT_15, new HeroState.Progress(3, 0, 0, OCT_12, 3, OCT_1, 3)));
         assertThat(heroes.eventsOf(ID)).isEmpty();
     }
 
@@ -111,7 +112,7 @@ class HeroServiceTest {
 
     @Test
     void anExistingHeroIsNeverReseeded() {
-        HeroState existing = new HeroState(7, 140, 2, 1, OCT_14);
+        HeroState existing = new HeroState(7, 39, 2, 1, OCT_14);
         heroes.states.put(ID, existing);
         active(OCT_15);
 
@@ -131,26 +132,50 @@ class HeroServiceTest {
         assertThat(heroes.states.get(ID).lastEvaluatedOn()).isEqualTo(OCT_14);
 
         assertThat(serviceAt("2026-10-16T00:30:00Z").evaluate(ID)).isEqualTo(1);
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(1, 10, 3, 1, OCT_15));
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(1, 1, 13, 3, 1, OCT_15, new HeroState.Progress(0, 0, 0, OCT_12, 1, OCT_1, 1)));
     }
 
     @Test
     void aThreeDayOutageIsCaughtUpInOrder() {
-        heroes.states.put(ID, new HeroState(2, 95, 1, 5, OCT_12));
+        heroes.states.put(ID, new HeroState(2, 35, 1, 5, OCT_12));
         active(OCT_13); // Tue active, Wed and Thu missed
 
         assertThat(serviceAt("2026-10-16T09:00:00Z").evaluate(ID)).isEqualTo(3);
 
-        // Oct 13: +10 XP → level 3 (100 XP), streak 6 = 2 × 3 → +1 heart. Oct 14: lose it. Oct 15: last heart → level 2
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 3, 0, 3, 0, OCT_15));
+        // Oct 13: +10 XP → level 3 (level 2 costs 39), streak 6 = 2 × 3 → +1 heart. Oct 14: lose it. Oct 15: last heart → level 2
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(2, 3, 0, 3, 0, OCT_15, new HeroState.Progress(0, 0, 2, OCT_12, 1, OCT_1, 1)));
         assertThat(heroes.eventsOf(ID)).extracting(HeroEvent::type, HeroEvent::onDate).containsExactly(
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, OCT_13),
                 org.assertj.core.groups.Tuple.tuple(LIFE_GAINED, OCT_13),
                 org.assertj.core.groups.Tuple.tuple(LIFE_LOST, OCT_14),
                 org.assertj.core.groups.Tuple.tuple(LIFE_LOST, OCT_15),
                 org.assertj.core.groups.Tuple.tuple(LEVEL_DOWN, OCT_15));
-        assertThat(heroes.daysOf(ID)).containsExactly(
-                new SettledDay(OCT_13, 10, 6), new SettledDay(OCT_14, 0, 0), new SettledDay(OCT_15, 0, 0));
+        assertThat(heroes.daysOf(ID)).extracting(SettledDay::onDate, SettledDay::xpGained, SettledDay::streak)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(OCT_13, 15, 6),
+                        org.assertj.core.groups.Tuple.tuple(OCT_14, 0, 0), org.assertj.core.groups.Tuple.tuple(OCT_15, 0, 0));
+        assertThat(heroes.daysOf(ID).get(0).parts()).containsEntry("base", 10).containsEntry("depth", 3)
+                .containsEntry("variety", 0).containsEntry("welcome", 0).containsEntry("comeback", false)
+                .containsEntry("total", 15);
+        assertThat(heroes.daysOf(ID).get(1).parts()).isNull();
+    }
+
+    @Test
+    void aWeeklyBonusIsPaidWithItsLedgerRowAndEventOnce() {
+        heroes.states.put(ID, new HeroState(9, 9, 0, 3, 0, OCT_12, new HeroState.Progress(0, 0, 0, OCT_12, 4, OCT_1, 4)));
+        active(OCT_13);
+        HeroService service = serviceAt("2026-10-16T09:00:00Z");
+
+        service.evaluate(ID);
+
+        assertThat(ledger.findTypes(ID)).contains("weekly:2026-W42");
+        assertThat(ledger.xp.get(ID + ":weekly:2026-W42")).isEqualTo(20);
+        assertThat(heroes.eventsOf(ID)).filteredOn(e -> e.type() == HeroEventType.XP_BONUS)
+                .extracting(HeroEvent::ref, e -> e.details().get("xp")).contains(
+                        org.assertj.core.groups.Tuple.tuple("weekly:2026-W42", 20));
+        assertThat(heroes.states.get(ID).xp()).isEqualTo(10 + 3 + 20); // the day (2 contributions) and the bonus
+
+        service.evaluate(ID); // nothing left to settle: nothing twice
+        assertThat(heroes.eventsOf(ID)).filteredOn(e -> "weekly:2026-W42".equals(e.ref())).hasSize(1);
     }
 
     @Test
@@ -323,10 +348,10 @@ class HeroServiceTest {
 
         assertThat(serviceAt("2026-10-16T09:00:00Z").evaluate(ID)).isEqualTo(1);
 
-        // 40 (award) + 10 (the day) = 50: level 2 with 0 over; the settle kept the award's XP
+        // 40 (award) + 13 (the day: 2 contributions) = 53: level 2 with 26 over (level 1 costs 27); the settle kept the award's XP
         HeroState state = heroes.states.get(ID);
         assertThat(state.level()).isEqualTo(2);
-        assertThat(state.xp()).isZero();
+        assertThat(state.xp()).isEqualTo(26);
         assertThat(state.lastEvaluatedOn()).isEqualTo(OCT_15);
     }
 

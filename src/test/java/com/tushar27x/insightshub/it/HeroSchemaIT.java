@@ -1,6 +1,5 @@
 package com.tushar27x.insightshub.it;
 
-import com.tushar27x.insightshub.hero.HeroRules;
 import com.tushar27x.insightshub.hero.RestDays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,10 +68,10 @@ class HeroSchemaIT {
 
     @Test
     void heroStateRefusesWhatHeroStateRefuses() {
-        assertThatCode(() -> insertHero(2, HeroRules.xpForNext(2) - 1, 3)).doesNotThrowAnyException();
+        assertThatCode(() -> insertHero(2, 15 + 12 * 2 - 1, 3)).doesNotThrowAnyException();
         jdbc.update("DELETE FROM v2.hero_state WHERE user_id = ?", USER);
 
-        assertThatThrownBy(() -> insertHero(2, HeroRules.xpForNext(2), 3)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> insertHero(2, 15 + 12 * 2, 3)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> insertHero(1, -1, 3)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> insertHero(0, 0, 3)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> insertHero(1, 0, 0)).isInstanceOf(DataIntegrityViolationException.class);
@@ -153,6 +152,27 @@ class HeroSchemaIT {
         jdbc.update(insert, USER, "LEVEL_UP", "");
         assertThatThrownBy(() -> jdbc.update(insert, USER, "XP_BONUS", "ARENA_ON")).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(insert, USER, "LEVEL_UP", "")).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void progressColumnsDefaultToZeroAndRefuseNegatives() {
+        insertHero(1, 0, 3);
+        assertThat(jdbc.queryForMap("SELECT welcome_left, comeback_left, missed_run, week_start, week_active, month_start, month_active "
+                + "FROM v2.hero_state WHERE user_id = ?", USER))
+                .containsEntry("welcome_left", 0).containsEntry("comeback_left", 0).containsEntry("missed_run", 0)
+                .containsEntry("week_start", null).containsEntry("week_active", 0)
+                .containsEntry("month_start", null).containsEntry("month_active", 0);
+        for (String column : new String[]{"welcome_left", "comeback_left", "missed_run", "week_active", "month_active"}) {
+            assertThatThrownBy(() -> jdbc.update("UPDATE v2.hero_state SET " + column + " = -1 WHERE user_id = ?", USER))
+                    .as(column).isInstanceOf(DataIntegrityViolationException.class);
+        }
+    }
+
+    @Test
+    void aDayStoresItsXpPartsAsJson() {
+        jdbc.update("INSERT INTO v2.hero_days (user_id, on_date, xp_gained, streak, parts) "
+                + "VALUES (?, DATE '2026-10-14', 11, 1, CAST(? AS jsonb))", USER, "{\"base\": 10, \"depth\": 1}");
+        assertThat(jdbc.queryForObject("SELECT parts->>'depth' FROM v2.hero_days WHERE user_id = ?", String.class, USER)).isEqualTo("1");
     }
 
     private void insertHeroWithPeak(int level, int peak) {

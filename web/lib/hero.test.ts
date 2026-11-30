@@ -6,7 +6,6 @@ import variantsFixture from "../public/fixtures/hero-variants.json";
 import type { Hero, HeroEvents } from "./api/types";
 import {
   activeDaysToHeart,
-  activeDaysToLevel,
   dayLabel,
   faintLabel,
   heartsAtStake,
@@ -15,6 +14,7 @@ import {
   timeLeft,
   weekCells,
   weekdayOf,
+  xpToLevel,
 } from "./hero";
 import { applyVariant } from "./mock";
 
@@ -23,9 +23,9 @@ const events = eventsFixture as HeroEvents;
 const variant = (name: string) => applyVariant(hero, variantsFixture as Record<string, unknown>, name);
 
 describe("fixture story (Friday, hungry, 2 hearts)", () => {
-  it("counts days to the next heart and level", () => {
+  it("counts days to the next heart and the exact XP to the next level", () => {
     expect(activeDaysToHeart(hero)).toBe(2);
-    expect(activeDaysToLevel(hero)).toBe(21);
+    expect(xpToLevel(hero)).toBe(60); // 99 - 39
     expect(activeDaysToHeart(variant("happy"))).toBeNull();
   });
 
@@ -52,7 +52,7 @@ describe("weekCells", () => {
   it("marks M T W T F S S like the design", () => {
     const cells = weekCells(hero);
     expect(cells.map((c) => c.letter).join("")).toBe("MTWTFSS");
-    expect(cells.map((c) => c.mark)).toEqual(["+10", "+10", "-1", "+10", "?", "", "Z"]);
+    expect(cells.map((c) => c.mark)).toEqual(["+", "+", "-1", "+", "?", "", "Z"]);
     expect(cells.filter((c) => c.isToday).map((c) => c.date)).toEqual(["2026-10-16"]);
   });
 
@@ -63,13 +63,13 @@ describe("weekCells", () => {
   });
 
   it("shows a quest done today as active", () => {
-    expect(weekCells(variant("happy")).find((c) => c.isToday)).toMatchObject({ status: "active", mark: "+10" });
+    expect(weekCells(variant("happy")).find((c) => c.isToday)).toMatchObject({ status: "active", mark: "+" });
   });
 
   it("shows a quest done on a rest day as active too, and a rest day without activity as rest", () => {
     const restAndActive = { ...variant("sleeping"), today: { ...variant("sleeping").today, active: true } };
 
-    expect(weekCells(restAndActive).find((c) => c.isToday)).toMatchObject({ status: "active", mark: "+10" });
+    expect(weekCells(restAndActive).find((c) => c.isToday)).toMatchObject({ status: "active", mark: "+" });
     expect(weekCells(restAndActive).find((c) => c.isToday)?.label).toContain("quest done today");
     expect(weekCells(variant("sleeping")).find((c) => c.isToday)).toMatchObject({ status: "rest", mark: "Z" });
   });
@@ -79,10 +79,10 @@ describe("recentLog", () => {
   it("lists newest first, like the design", () => {
     const log = recentLog(events, "2026-10-16");
     expect(log.map((e) => [e.day, e.text, e.tone])).toEqual([
-      ["THU", "+10 XP. Streak 1.", "bone"],
+      ["THU", "+13 XP. Streak 1.", "bone"],
       ["WED", "No contributions. Lost a heart.", "ember"],
-      ["TUE", "+10 XP. Streak 12.", "bone"],
-      ["MON", "+10 XP. Streak 11.", "bone"],
+      ["TUE", "+13 XP. Streak 12.", "bone"],
+      ["MON", "+13 XP. Streak 11.", "bone"],
     ]);
   });
 

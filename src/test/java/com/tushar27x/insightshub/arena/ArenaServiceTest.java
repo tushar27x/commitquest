@@ -40,12 +40,12 @@ class ArenaServiceTest {
         when(repository.currentClass(FIXTURE_ME)).thenReturn(Optional.of(Archetype.MONK));
         when(repository.count(Archetype.MONK)).thenReturn(6);
         when(repository.page(Archetype.MONK, Arena.DEFAULT_PAGE_SIZE, 0L)).thenReturn(List.of(
-                new Row(9_100_001L, "ironvow", 14, 500, 3, 1),
-                new Row(9_100_002L, "quietfist", 9, 300, 3, 2),
-                new Row(9_100_003L, "stillwater", 9, 300, 2, 2),
-                new Row(FIXTURE_ME, "tushar27x", 7, 140, 2, 4),
-                new Row(9_100_005L, "dawnkick", 4, 120, 1, 5),
-                new Row(9_100_006L, "novice-monk", 1, 10, 3, 6)));
+                new Row(9_100_001L, "ironvow", 14, 130, 3, 1),
+                new Row(9_100_002L, "quietfist", 9, 82, 3, 2),
+                new Row(9_100_003L, "stillwater", 9, 82, 2, 2),
+                new Row(FIXTURE_ME, "tushar27x", 7, 39, 2, 4),
+                new Row(9_100_005L, "dawnkick", 4, 37, 1, 5),
+                new Row(9_100_006L, "novice-monk", 1, 5, 3, 6)));
 
         LeaderboardResponse expected = json.readValue(Fixtures.read("leaderboard.json"), LeaderboardResponse.class);
 

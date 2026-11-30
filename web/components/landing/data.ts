@@ -59,7 +59,7 @@ export const WEEK = [
 
 export const RULES = [
   { accent: "#ef4a5a", title: "3 HEARTS", body: "A day with no GitHub activity costs one heart and resets your streak. Any contribution counts: commits, pull requests, issues, reviews." },
-  { accent: "var(--color-gold)", title: "+10 XP A DAY", body: "Every active day earns 10 XP. Climbing from level n to n+1 takes 50 × n XP, so your first level-up is just five active days away." },
+  { accent: "var(--color-gold)", title: "EVERY DAY COUNTS", body: "An active day earns at least 10 XP, more with deeper days, different kinds of work and a longer streak. Level n to n+1 takes 15 + 12 × n XP, so your first level-up is only a few active days away." },
   { accent: "var(--color-meadow-edge)", title: "HEARTS COME BACK", body: "Every third active day in a row wins a heart back, up to three. Consistency heals." },
   { accent: "var(--color-class-wizard)", title: "LEVEL DOWN, NOT GAME OVER", body: "Lose all three hearts and your hero drops one level, with hearts refilled. At level 1 it only faints. Nothing is ever deleted." },
   { accent: "var(--color-class-paladin)", title: "REST DAYS", body: "Pick up to two weekdays as rest days. A quiet rest day changes nothing, and your streak just waits. Changes apply from the next day." },

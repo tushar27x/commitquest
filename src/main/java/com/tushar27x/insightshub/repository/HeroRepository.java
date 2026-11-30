@@ -29,11 +29,14 @@ public class HeroRepository {
     };
 
     private static final String FIND_STATE = """
-            SELECT level, peak_level, xp, lives, streak, last_evaluated_on, version FROM %s.hero_state WHERE user_id = ?
+            SELECT level, peak_level, xp, lives, streak, last_evaluated_on, version, welcome_left, comeback_left, missed_run,
+                   week_start, week_active, month_start, month_active
+            FROM %s.hero_state WHERE user_id = ?
             """;
     private static final String INSERT_STATE = """
-            INSERT INTO %s.hero_state (user_id, level, peak_level, xp, lives, streak, last_evaluated_on, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO %s.hero_state (user_id, level, peak_level, xp, lives, streak, last_evaluated_on, updated_at,
+                                       welcome_left, comeback_left, missed_run, week_start, week_active, month_start, month_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (user_id) DO NOTHING
             """;
     /**
@@ -41,7 +44,8 @@ public class HeroRepository {
      * it, and an award that changed level or XP meanwhile (it raises the version) makes the settle write nothing.
      */
     private static final String UPDATE_STATE = """
-            UPDATE %s.hero_state SET level = ?, peak_level = GREATEST(peak_level, ?), version = version + 1, xp = ?, lives = ?, streak = ?, last_evaluated_on = ?, updated_at = ?
+            UPDATE %s.hero_state SET level = ?, peak_level = GREATEST(peak_level, ?), version = version + 1, xp = ?, lives = ?, streak = ?, last_evaluated_on = ?, updated_at = ?,
+                welcome_left = ?, comeback_left = ?, missed_run = ?, week_start = ?, week_active = ?, month_start = ?, month_active = ?
             WHERE user_id = ? AND last_evaluated_on = ? AND version = ?
             """;
     /** An award moves level and XP only, so only the version guards it; {@code last_evaluated_on} stays. */
@@ -55,8 +59,8 @@ public class HeroRepository {
             ON CONFLICT (user_id, type, on_date, ref) DO NOTHING
             """;
     private static final String INSERT_DAY = """
-            INSERT INTO %s.hero_days (user_id, on_date, xp_gained, streak)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO %s.hero_days (user_id, on_date, xp_gained, streak, parts)
+            VALUES (?, ?, ?, ?, CAST(? AS jsonb))
             ON CONFLICT (user_id, on_date) DO NOTHING
             """;
     /** {@code id} keeps the order the rules emitted them in within a day (LEVEL_UP before LIFE_GAINED, ...). */
@@ -66,7 +70,7 @@ public class HeroRepository {
             ORDER BY on_date, id
             """;
     private static final String FIND_DAYS = """
-            SELECT on_date, xp_gained, streak FROM %s.hero_days
+            SELECT on_date, xp_gained, streak, parts::text AS parts FROM %s.hero_days
             WHERE user_id = ? AND on_date BETWEEN ? AND ?
             ORDER BY on_date
             """;
@@ -117,14 +121,20 @@ public class HeroRepository {
     public Optional<StoredHero> findStored(long userId) {
         return jdbc.query(findStateSql, (rs, row) -> new StoredHero(new HeroState(rs.getInt("level"),
                 rs.getInt("peak_level"), rs.getInt("xp"), rs.getInt("lives"), rs.getInt("streak"),
-                rs.getObject("last_evaluated_on", LocalDate.class)), rs.getLong("version")), userId)
+                rs.getObject("last_evaluated_on", LocalDate.class),
+                new HeroState.Progress(rs.getInt("welcome_left"), rs.getInt("comeback_left"), rs.getInt("missed_run"),
+                        rs.getObject("week_start", LocalDate.class), rs.getInt("week_active"),
+                        rs.getObject("month_start", LocalDate.class), rs.getInt("month_active"))),
+                rs.getLong("version")), userId)
                 .stream().findFirst();
     }
 
     /** @return false if the user already had a hero (nothing changed) */
     public boolean insertState(long userId, HeroState state, Instant now) {
+        HeroState.Progress p = state.progress();
         return jdbc.update(insertStateSql, userId, state.level(), state.peakLevel(), state.xp(), state.lives(), state.streak(),
-                state.lastEvaluatedOn(), utc(now)) == 1;
+                state.lastEvaluatedOn(), utc(now), p.welcomeLeft(), p.comebackLeft(), p.missedRun(), p.weekStart(),
+                p.weekActive(), p.monthStart(), p.monthActive()) == 1;
     }
 
     /**
@@ -133,8 +143,10 @@ public class HeroRepository {
      */
     public boolean updateState(long userId, HeroState state, LocalDate expectedLastEvaluatedOn, long expectedVersion,
                                Instant now) {
+        HeroState.Progress p = state.progress();
         return jdbc.update(updateStateSql, state.level(), state.peakLevel(), state.xp(), state.lives(), state.streak(),
-                state.lastEvaluatedOn(), utc(now), userId, expectedLastEvaluatedOn, expectedVersion) == 1;
+                state.lastEvaluatedOn(), utc(now), p.welcomeLeft(), p.comebackLeft(), p.missedRun(), p.weekStart(),
+                p.weekActive(), p.monthStart(), p.monthActive(), userId, expectedLastEvaluatedOn, expectedVersion) == 1;
     }
 
     /** An award's write: level, peak, XP, hearts and streak, if the version is still {@code expectedVersion}. */
@@ -160,7 +172,8 @@ public class HeroRepository {
             return;
         }
         jdbc.batchUpdate(insertDaySql, days.stream()
-                .map(day -> new Object[]{userId, day.onDate(), day.xpGained(), day.streak()})
+                .map(day -> new Object[]{userId, day.onDate(), day.xpGained(), day.streak(),
+                        day.parts() == null ? null : jsonMapper.writeValueAsString(day.parts())})
                 .toList());
     }
 
@@ -174,7 +187,8 @@ public class HeroRepository {
     /** Settled days on {@code [from, to]}, oldest first. */
     public List<SettledDay> findDays(long userId, LocalDate from, LocalDate to) {
         return jdbc.query(findDaysSql, (rs, row) -> new SettledDay(rs.getObject("on_date", LocalDate.class),
-                rs.getInt("xp_gained"), rs.getInt("streak")), userId, from, to);
+                rs.getInt("xp_gained"), rs.getInt("streak"),
+                rs.getString("parts") == null ? null : jsonMapper.readValue(rs.getString("parts"), MAP)), userId, from, to);
     }
 
     /** Heroes whose {@code last_evaluated_on} is before {@code before}, with the user's zone. */
@@ -192,8 +206,15 @@ public class HeroRepository {
     public record StoredHero(HeroState state, long version) {
     }
 
-    /** A row of {@code hero_days}: the XP the day gave and the streak after it. */
-    public record SettledDay(LocalDate onDate, int xpGained, int streak) {
+    /**
+     * A row of {@code hero_days}: the XP the day gave and the streak after it. {@code parts} is the XP breakdown
+     * (null for days settled before V12); it is stored, not exposed.
+     */
+    public record SettledDay(LocalDate onDate, int xpGained, int streak, Map<String, Object> parts) {
+
+        public SettledDay(LocalDate onDate, int xpGained, int streak) {
+            this(onDate, xpGained, streak, null);
+        }
     }
 
     public record Candidate(long userId, String timezone, LocalDate lastEvaluatedOn) {

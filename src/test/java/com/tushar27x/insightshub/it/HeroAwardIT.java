@@ -60,7 +60,7 @@ class HeroAwardIT {
     void freshHero() {
         jdbc.update("DELETE FROM v2.users WHERE github_id = ?", USER); // cascades to the hero tables and the ledger
         jdbc.update("INSERT INTO v2.users (github_id, login, timezone) VALUES (?, 'it-award', 'UTC')", USER);
-        heroes.insertState(USER, new HeroState(1, 0, 3, 0, DAY), NOW);
+        heroes.insertState(USER, new HeroState(3, 0, 3, 0, DAY), NOW); // level 3 costs 51: 40 XP stays inside it
     }
 
     private List<HeroEvent> allEvents() {
@@ -91,19 +91,36 @@ class HeroAwardIT {
     @Test
     void theXpAndTheEventsAreStoredTogetherAndTwoAwardsOnOneDayKeepTheirEvents() {
         awards.pay(USER, Award.ARENA_ON);
-        awards.pay(USER, Award.ALERTS_ON); // 40 + 20 crosses level 1 (50 XP)
+        awards.pay(USER, Award.ALERTS_ON); // 40 + 20 crosses level 3 (51 XP)
 
         HeroState state = heroes.findState(USER).orElseThrow();
-        assertThat(state.level()).isEqualTo(2);
-        assertThat(state.xp()).isEqualTo(10);
-        assertThat(state.peakLevel()).isEqualTo(2);
+        assertThat(state.level()).isEqualTo(4);
+        assertThat(state.xp()).isEqualTo(9);
+        assertThat(state.peakLevel()).isEqualTo(4);
         List<HeroEvent> events = allEvents(); // dated by the real clock: HeroAwards uses it
         assertThat(events).extracting(HeroEvent::type, HeroEvent::ref).containsExactly(
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.XP_BONUS, "ARENA_ON"),
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.XP_BONUS, "ALERTS_ON"),
                 org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ALERTS_ON"));
         assertThat(events.getFirst().details()).containsEntry("type", "ARENA_ON").containsEntry("xp", 40);
-        assertThat(events.getLast().details()).containsEntry("from", 1).containsEntry("to", 2);
+        assertThat(events.getLast().details()).containsEntry("from", 3).containsEntry("to", 4);
+    }
+
+    @Test
+    void aBoostCrossingTwoLevelsKeepsBothLevelUpEvents() {
+        jdbc.update("UPDATE v2.hero_state SET level = 1, peak_level = 1, xp = 26 WHERE user_id = ?", USER);
+
+        awards.pay(USER, Award.ARENA_ON); // 26 + 40 = 66 = 27 + 39
+
+        assertThat(heroes.findState(USER)).hasValueSatisfying(s -> {
+            assertThat(s.level()).isEqualTo(3);
+            assertThat(s.xp()).isZero();
+            assertThat(s.peakLevel()).isEqualTo(3);
+        });
+        assertThat(allEvents()).extracting(HeroEvent::type, HeroEvent::ref).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.XP_BONUS, "ARENA_ON"),
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ARENA_ON"),
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ARENA_ON:to:3"));
     }
 
     @Test
@@ -128,7 +145,7 @@ class HeroAwardIT {
 
         assertThat(outcomes).filteredOn(r -> r == AwardResult.PAID).hasSize(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM v2.xp_awards WHERE user_id = ?", Integer.class, USER)).isOne();
-        // the XP was added exactly once: 25 inside level 1
+        // the XP was added exactly once: 25 inside level 3
         assertThat(heroes.findState(USER)).hasValueSatisfying(s -> assertThat(s.xp()).isEqualTo(25));
     }
 
@@ -203,10 +220,10 @@ class HeroAwardIT {
         preferences.update(USER, on);
 
         assertThat(ledger.findTypes(USER)).containsExactlyInAnyOrder("ARENA_ON", "ALERTS_ON");
-        // 40 + 20 = 60 XP in all: level 2 (level 1 costs 50) with 10 over
+        // 40 + 20 = 60 XP in all: level 4 (level 3 costs 51) with 9 over
         assertThat(heroes.findState(USER)).hasValueSatisfying(s -> {
-            assertThat(s.level()).isEqualTo(2);
-            assertThat(s.xp()).isEqualTo(10);
+            assertThat(s.level()).isEqualTo(4);
+            assertThat(s.xp()).isEqualTo(9);
         });
     }
 

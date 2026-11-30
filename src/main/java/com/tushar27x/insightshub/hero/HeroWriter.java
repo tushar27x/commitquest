@@ -59,9 +59,33 @@ public class HeroWriter {
         }
         heroes.insertEvents(userId, catchUp.events());
         heroes.insertDays(userId, catchUp.days().stream()
-                .map(day -> new SettledDay(day.state().lastEvaluatedOn(), day.xpGained(), day.state().streak()))
+                .map(day -> new SettledDay(day.state().lastEvaluatedOn(), day.xpGained(), day.state().streak(),
+                        partsOf(day.parts())))
                 .toList());
+        // the ledger: one row per recurring bonus (period-keyed); the version check above already stops a day being
+        // settled twice, the unique key is the second guard
+        for (var day : catchUp.days()) {
+            for (HeroRules.Bonus bonus : day.bonuses()) {
+                awards.insert(userId, bonus.key(), bonus.xp(), now);
+            }
+        }
         return true;
+    }
+
+    /** The XP breakdown as stored in {@code hero_days.parts}; null for a day that gave nothing. */
+    static Map<String, Object> partsOf(HeroRules.XpParts parts) {
+        if (parts == null) {
+            return null;
+        }
+        Map<String, Object> map = new java.util.LinkedHashMap<>();
+        map.put("base", parts.base());
+        map.put("depth", parts.depth());
+        map.put("variety", parts.variety());
+        map.put("welcome", parts.welcome());
+        map.put("multiplier", Math.round(parts.multiplier30() / 30.0 * 1000) / 1000.0);
+        map.put("comeback", parts.comeback());
+        map.put("total", parts.total());
+        return map;
     }
 
     /**
@@ -117,8 +141,11 @@ public class HeroWriter {
         List<HeroEvent> events = new java.util.ArrayList<>();
         events.add(new HeroEvent(HeroEventType.XP_BONUS, today, Map.of("type", award.name(), "xp", award.xp()),
                 award.name()));
-        for (HeroEvent levelUp : gain.levelUps()) {
-            events.add(new HeroEvent(levelUp.type(), levelUp.onDate(), levelUp.details(), "bonus:" + award.name()));
+        boolean first = true;
+        for (HeroEvent levelUp : gain.levelUps()) { // a boost can cross several levels: the first keeps the plain ref
+            String ref = "bonus:" + award.name() + (first ? "" : ":to:" + levelUp.details().get("to"));
+            events.add(new HeroEvent(levelUp.type(), levelUp.onDate(), levelUp.details(), ref));
+            first = false;
         }
         heroes.insertEvents(userId, events);
         return AwardResult.PAID;

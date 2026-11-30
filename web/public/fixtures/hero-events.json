@@ -14,6 +14,30 @@
       "details": {}
     },
     {
+      "type": "XP_BONUS",
+      "on_date": "2026-09-20",
+      "details": {
+        "type": "WEEKLY",
+        "xp": 20
+      }
+    },
+    {
+      "type": "XP_BONUS",
+      "on_date": "2026-09-23",
+      "details": {
+        "type": "STREAK_7",
+        "xp": 25
+      }
+    },
+    {
+      "type": "XP_BONUS",
+      "on_date": "2026-09-25",
+      "details": {
+        "type": "WEEKLY",
+        "xp": 20
+      }
+    },
+    {
       "type": "RESTED",
       "on_date": "2026-09-27",
       "details": {}
@@ -43,6 +67,30 @@
       }
     },
     {
+      "type": "XP_BONUS",
+      "on_date": "2026-10-03",
+      "details": {
+        "type": "WEEKLY",
+        "xp": 20
+      }
+    },
+    {
+      "type": "XP_BONUS",
+      "on_date": "2026-10-07",
+      "details": {
+        "type": "STREAK_7",
+        "xp": 25
+      }
+    },
+    {
+      "type": "XP_BONUS",
+      "on_date": "2026-10-09",
+      "details": {
+        "type": "WEEKLY",
+        "xp": 20
+      }
+    },
+    {
       "type": "RESTED",
       "on_date": "2026-10-11",
       "details": {}
@@ -59,7 +107,7 @@
   "xp_days": [
     {
       "on_date": "2026-09-16",
-      "xp": 10,
+      "xp": 13,
       "streak": 1
     },
     {
@@ -74,7 +122,7 @@
     },
     {
       "on_date": "2026-09-19",
-      "xp": 10,
+      "xp": 14,
       "streak": 4
     },
     {
@@ -84,32 +132,32 @@
     },
     {
       "on_date": "2026-09-21",
-      "xp": 10,
+      "xp": 11,
       "streak": 5
     },
     {
       "on_date": "2026-09-22",
-      "xp": 10,
+      "xp": 11,
       "streak": 6
     },
     {
       "on_date": "2026-09-23",
-      "xp": 10,
+      "xp": 15,
       "streak": 7
     },
     {
       "on_date": "2026-09-24",
-      "xp": 10,
+      "xp": 12,
       "streak": 8
     },
     {
       "on_date": "2026-09-25",
-      "xp": 10,
+      "xp": 12,
       "streak": 9
     },
     {
       "on_date": "2026-09-26",
-      "xp": 10,
+      "xp": 16,
       "streak": 10
     },
     {
@@ -119,12 +167,12 @@
     },
     {
       "on_date": "2026-09-28",
-      "xp": 10,
+      "xp": 13,
       "streak": 11
     },
     {
       "on_date": "2026-09-29",
-      "xp": 10,
+      "xp": 13,
       "streak": 12
     },
     {
@@ -134,7 +182,7 @@
     },
     {
       "on_date": "2026-10-01",
-      "xp": 10,
+      "xp": 13,
       "streak": 1
     },
     {
@@ -149,37 +197,37 @@
     },
     {
       "on_date": "2026-10-04",
-      "xp": 10,
+      "xp": 14,
       "streak": 4
     },
     {
       "on_date": "2026-10-05",
-      "xp": 10,
+      "xp": 11,
       "streak": 5
     },
     {
       "on_date": "2026-10-06",
-      "xp": 10,
+      "xp": 11,
       "streak": 6
     },
     {
       "on_date": "2026-10-07",
-      "xp": 10,
+      "xp": 15,
       "streak": 7
     },
     {
       "on_date": "2026-10-08",
-      "xp": 10,
+      "xp": 12,
       "streak": 8
     },
     {
       "on_date": "2026-10-09",
-      "xp": 10,
+      "xp": 12,
       "streak": 9
     },
     {
       "on_date": "2026-10-10",
-      "xp": 10,
+      "xp": 16,
       "streak": 10
     },
     {
@@ -189,12 +237,12 @@
     },
     {
       "on_date": "2026-10-12",
-      "xp": 10,
+      "xp": 13,
       "streak": 11
     },
     {
       "on_date": "2026-10-13",
-      "xp": 10,
+      "xp": 13,
       "streak": 12
     },
     {
@@ -204,7 +252,7 @@
     },
     {
       "on_date": "2026-10-15",
-      "xp": 10,
+      "xp": 13,
       "streak": 1
     }
   ]

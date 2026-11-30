@@ -4,7 +4,6 @@
 import type { Hero, HeroEvent, HeroEvents, LocalDate, WeekStatus, Weekday } from "./api/types";
 import { WEEKDAYS } from "./api/types";
 
-const XP_PER_ACTIVE_DAY = 10;
 const DAY_MS = 86_400_000;
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -29,9 +28,9 @@ export function activeDaysToHeart(hero: Hero): number | null {
   return hero.streak_for_next_life - (hero.streak % hero.streak_for_next_life);
 }
 
-/** Active days (10 XP each) until the next level. */
-export function activeDaysToLevel(hero: Hero): number {
-  return Math.max(1, Math.ceil((hero.xp_for_next - hero.xp) / XP_PER_ACTIVE_DAY));
+/** XP still to earn for the next level: exact, since a day is worth different amounts now. */
+export function xpToLevel(hero: Hero): number {
+  return Math.max(1, hero.xp_for_next - hero.xp);
 }
 
 /** What a missed day would cost, for the Today card. */
@@ -59,9 +58,9 @@ export interface WeekCell {
   label: string;
 }
 
-const WEEK_MARK: Record<WeekStatus, string> = { active: "+10", missed: "-1", today: "?", future: "", rest: "Z" };
+const WEEK_MARK: Record<WeekStatus, string> = { active: "+", missed: "-1", today: "?", future: "", rest: "Z" };
 const WEEK_LABEL: Record<WeekStatus, string> = {
-  active: "active, plus 10 XP",
+  active: "active, XP earned",
   missed: "missed, lost a heart",
   today: "today, quest still open",
   future: "upcoming",
@@ -111,7 +110,7 @@ export function dayLabel(date: LocalDate, today: LocalDate): string {
 
 const num = (value: unknown): number | null => (typeof value === "number" ? value : null);
 
-/** What each one-time award was for (the Journal line); an award this build doesn't know shows the XP alone. */
+/** What each bonus was for (the Journal line); an award this build doesn't know shows the XP alone. */
 const BONUS_WHAT: Record<string, string> = {
   ARENA_ON: "you joined the Arena",
   ALERTS_ON: "email alerts are on",
@@ -119,6 +118,13 @@ const BONUS_WHAT: Record<string, string> = {
   REST_DAYS_SET: "you set your rest days",
   FIRST_MERGED_PR: "your first merged pull request",
   FIRST_REVIEW: "your first review",
+  WEEKLY: "a steady week",
+  MONTHLY: "a steady month",
+  STREAK_7: "a 7 day streak",
+  STREAK_14: "a 14 day streak",
+  STREAK_30: "a 30 day streak",
+  STREAK_60: "a 60 day streak",
+  STREAK_100: "a 100 day streak",
 };
 
 function eventText(event: HeroEvent): { text: string; tone: LogTone } {
