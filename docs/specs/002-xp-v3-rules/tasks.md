@@ -47,7 +47,7 @@ Branch `spec/002-xp-v3-rules`; the three documents are the first commit.
 
 ## T7 · Pace guard
 
-- [ ] **Goal:** a pure simulation of a user active 5 days a week that fails if Lv5 or Lv15 move out of the agreed band.
+- [x] **Goal:** a pure simulation of a user active 5 days a week that fails if Lv5 or Lv15 move out of the agreed band.
 - **Files:** `src/test/java/com/tushar27x/insightshub/hero/PaceTest.java`
 - **Check:** `./mvnw -q test -Dtest=PaceTest`
 - **Covers:** AC10
