@@ -7,7 +7,7 @@ import { Portrait } from "@/components/art/Portrait";
 import { buttonClass } from "@/components/ui/pixel-button";
 import { Switch } from "@/components/ui/Switch";
 import type { Archetype, Hero, Insights } from "@/lib/api/types";
-import { CLASS_COOLDOWN_DAYS, CLASS_INFO, QUALIFY_SCORE, classAction, classOptions, classSuggestion, cooldownLeft, type ClassAction, type ClassOption, type ClassPick } from "@/lib/classes";
+import { CLASS_COOLDOWN_DAYS, CLASS_INFO, QUALIFY_SCORE, classAction, classOptions, classSuggestion, cooldownLeft, currentPick, type ClassAction, type ClassOption, type ClassPick } from "@/lib/classes";
 import { clockNow, useNow } from "@/lib/clock";
 import { formatClock, formatWait } from "@/lib/format";
 import { className, localDate, longDate } from "@/lib/journal";
@@ -32,8 +32,10 @@ type Outcome =
 function ChangeClassForm({ hero, insights }: { hero: Hero; insights: Insights }) {
   const cls = hero.class;
   const change = useChangeClass();
-  // null = follow the top score (`chosen_archetype = NULL`).
-  const [picked, setPicked] = useState<ClassPick>(cls.chosen);
+  // What the user tapped; undefined until they tap, so the screen shows the stored choice (null = follow the top
+  // score, `chosen_archetype = NULL`) and stays in step with the hero.
+  const [touched, setPicked] = useState<ClassPick | undefined>(undefined);
+  const picked = currentPick(cls.chosen, touched);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   // A 429 from the server wins over a stale `can_switch_at`.
   const [cooldownUntil, setCooldownUntil] = useState(0);
@@ -55,7 +57,10 @@ function ChangeClassForm({ hero, insights }: { hero: Hero; insights: Insights })
     change.mutate(
       { archetype: picked },
       {
-        onSuccess: (updated) => setOutcome({ kind: "changed", action, picked, scored: updated.class.scored }),
+        onSuccess: (updated) => {
+          setPicked(undefined); // the hero now holds the choice
+          setOutcome({ kind: "changed", action, picked, scored: updated.class.scored });
+        },
         onError: (error) => {
           switch (error.status) {
             case 401:
