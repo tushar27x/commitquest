@@ -99,15 +99,24 @@ export function useSync() {
   });
 }
 
+/**
+ * What a class change updates besides the hero. The backend rewrote the character title and lore inside the PUT, so
+ * the cached insights are stale; the Arena ranks by current class, so the board and the rank moved too.
+ */
+export function afterClassChanged(queryClient: QueryClient, hero: Hero): void {
+  queryClient.setQueryData(queryKeys.hero, hero);
+  void queryClient.invalidateQueries({ queryKey: ["hero", "events"] });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.insights, exact: true });
+  void queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.rank, exact: true });
+}
+
 /** `PUT /hero/class`: 200 is the updated hero (and a CLASS_CHANGED event). */
 export function useChangeClass() {
   const queryClient = useQueryClient();
   return useMutation<Hero, ApiError, ChangeClassRequest>({
     mutationFn: (body) => api<Hero>("/api/user/hero/class", { method: "PUT", body }),
-    onSuccess: (hero) => {
-      queryClient.setQueryData(queryKeys.hero, hero);
-      void queryClient.invalidateQueries({ queryKey: ["hero", "events"] });
-    },
+    onSuccess: (hero) => afterClassChanged(queryClient, hero),
     // 409 (no longer qualified) or 429 (cooldown): our `qualified` / `can_switch_at` are stale.
     onError: (error) => {
       if (error.status === 409 || error.status === 429) {

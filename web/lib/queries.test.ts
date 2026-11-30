@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Preferences } from "./api/types";
-import { afterPreferencesSaved, makeQueryClient, queryKeys, sendBrowserZone } from "./queries";
+import type { Hero, Preferences } from "./api/types";
+import { afterClassChanged, afterPreferencesSaved, makeQueryClient, queryKeys, sendBrowserZone } from "./queries";
 
 const stored: Preferences = { timezone: "UTC", rest_days: ["SUNDAY"], alerts_enabled: true, public_profile: false, include_private: false, private_access: "none", private_locked_until: null };
 
@@ -77,6 +77,25 @@ describe("afterPreferencesSaved: an effective private flip (B11)", () => {
     const same = seeded(granted);
     afterPreferencesSaved(same, { ...granted, alerts_enabled: false });
     expect(stale(same, queryKeys.insights)).toBe(false);
+  });
+});
+
+describe("afterClassChanged", () => {
+  it("stores the hero and refreshes the insights (the rewritten title and lore), the events, the board and the rank", () => {
+    const client = makeQueryClient();
+    client.setQueryData(queryKeys.insights, { user_name: "x" });
+    client.setQueryData(queryKeys.heroEvents(30), { events: [] });
+    client.setQueryData(queryKeys.rank, { rank: 1 });
+    client.setQueryData(queryKeys.leaderboard("MONK", 0), { entries: [] });
+    const hero = { level: 3 } as Hero;
+
+    afterClassChanged(client, hero);
+
+    expect(client.getQueryData(queryKeys.hero)).toEqual(hero);
+    expect(client.getQueryState(queryKeys.insights)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(queryKeys.heroEvents(30))?.isInvalidated).toBe(true);
+    expect(client.getQueryState(queryKeys.rank)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(queryKeys.leaderboard("MONK", 0))?.isInvalidated).toBe(true);
   });
 });
 
