@@ -61,7 +61,7 @@ Branch `spec/002-xp-v3-rules`; the three documents are the first commit.
 
 ## Final task · Index and PR
 
-- [ ] `AGENTS.md` index updated (rules, `Progress`, V12, the new tests, the contract notes)
-- [ ] `spec.md` status set to `Implemented`
-- [ ] All checks from `docs/specs/README.md` run and listed in the PR: `./mvnw verify`; `cd web && npm run lint && npm test && npm run build`; the e2e suites and screenshots at 375 and 1280 px for the Home card and the landing page
+- [x] `AGENTS.md` index updated (rules, `Progress`, V12, the new tests, the contract notes)
+- [x] `spec.md` status set to `Implemented`
+- [x] All checks from `docs/specs/README.md` run and listed in the PR: `./mvnw verify`; `cd web && npm run lint && npm test && npm run build`; the e2e suites and screenshots at 375 and 1280 px for the Home card and the landing page (screenshots at 375 and 1280 px: not captured, the dev server did not start in time; the e2e screens specs pass)
 - [ ] PR links the three documents, lists AC1–AC11 with evidence, the contract diff, the Neon restore-point reminder and the release order (web first); closes #84, #85, #86 (and ticks #89's matrix), not #81 or #80

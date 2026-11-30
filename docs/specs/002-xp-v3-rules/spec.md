@@ -1,6 +1,6 @@
 # 002 · XP v3 rules: daily XP, level cost, recurring bonuses
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `spec/002-xp-v3-rules`
 - **Date:** 2026-11-29
 - **Issues:** #84 (daily XP), #85 (level cost), #86 (recurring bonuses and the comeback). Test matrix #89. Umbrella #80; decisions in #81 and this spec's open-question answers.
@@ -43,17 +43,17 @@ A bonus is paid on the day that completes its condition, once per period, and re
 
 ## Acceptance criteria
 
-- [ ] AC1: The four worked examples give 11, 21, 52 and 60 XP; the multiplier at streak 0, 1, 15, 29, 30 and 31 is as specified (capped at 2.0×); the 30 cap holds (the table's largest sum is 10 + 10 + 9 = 29, so 20 contributions of 4 kinds give raw 29; the cap is pinned on the rule's helper with a sum of 36, and a raw of 30 at streak 30 gives 60 through the multiplier); welcome is added after the cap (that same day as a new user's first: 29 + 10 = 39, ×2.0 = 78); depth tiers at 1, 2, 4, 5, 9, 10 contributions; variety up to +9.
-- [ ] AC2: Welcome applies on active days 1–7 only, is multiplied, and seeded active days count against the 7. A rest day with no activity gives no XP and pauses the streak.
-- [ ] AC3: Comeback: after exactly 3 missed days the next 3 active days get at least 1.5×, the fourth does not; rest days in between do not count as missed or break the run.
-- [ ] AC4: Weekly +20 on the 5th active-or-rest day of a Monday-start week, once (the Sunday vs next-Monday boundary); monthly +100 on the 20th active day, not on 19, with a month boundary in a zone ahead of UTC; streak milestones pay once each at 7/14/30/60/100 and again for a rebuilt streak; none of them is multiplied.
-- [ ] AC5: A big day (and a bonus) that crosses two or more levels emits one `LEVEL_UP` per level with distinct event keys, and `peak_level` follows.
-- [ ] AC6: `xpForNext` is `15 + 12n`; the cumulative table (Lv2 27, Lv3 66, Lv5 180, Lv10 675, Lv15 1,470, Lv20 2,565, Lv30 5,655, Lv50 15,435) holds; `seed` for 0, 3 and 90 active days is flat 10 XP per day on the new curve.
-- [ ] AC7: Catching up over several days equals settling them one by one, including counters, bonuses and events.
-- [ ] AC8: The migration rescales every existing hero's XP to the same fraction, leaves level and `peak_level`, initialises the week and month counters from `hero_days`, and the new CHECK accepts exactly what `HeroState` accepts.
-- [ ] AC9: `hero_days.xp_gained` carries the real daily XP and a breakdown (`base, depth, variety, welcome, multiplier, comeback`) is stored with it; bonuses are in the ledger and as `XP_BONUS` events; re-running a settled day writes nothing twice.
-- [ ] AC10: A simulated user active 5 days a week with 1 contribution a day reaches Lv5 within 10 calendar days and Lv15 between 60 and 80; richer days reach Lv15 sooner (the pace guard so a later change cannot silently slow the game).
-- [ ] AC11: Contract, fixtures (rescaled with the same formula), `types.ts`, web copy and logic agree; `./mvnw verify` and the web checks pass.
+- [x] AC1: The four worked examples give 11, 21, 52 and 60 XP; the multiplier at streak 0, 1, 15, 29, 30 and 31 is as specified (capped at 2.0×); the 30 cap holds (the table's largest sum is 10 + 10 + 9 = 29, so 20 contributions of 4 kinds give raw 29; the cap is pinned on the rule's helper with a sum of 36, and a raw of 30 at streak 30 gives 60 through the multiplier); welcome is added after the cap (that same day as a new user's first: 29 + 10 = 39, ×2.0 = 78); depth tiers at 1, 2, 4, 5, 9, 10 contributions; variety up to +9.
+- [x] AC2: Welcome applies on active days 1–7 only, is multiplied, and seeded active days count against the 7. A rest day with no activity gives no XP and pauses the streak.
+- [x] AC3: Comeback: after exactly 3 missed days the next 3 active days get at least 1.5×, the fourth does not; rest days in between do not count as missed or break the run.
+- [x] AC4: Weekly +20 on the 5th active-or-rest day of a Monday-start week, once (the Sunday vs next-Monday boundary); monthly +100 on the 20th active day, not on 19, with a month boundary in a zone ahead of UTC; streak milestones pay once each at 7/14/30/60/100 and again for a rebuilt streak; none of them is multiplied.
+- [x] AC5: A big day (and a bonus) that crosses two or more levels emits one `LEVEL_UP` per level with distinct event keys, and `peak_level` follows.
+- [x] AC6: `xpForNext` is `15 + 12n`; the cumulative table (Lv2 27, Lv3 66, Lv5 180, Lv10 675, Lv15 1,470, Lv20 2,565, Lv30 5,655, Lv50 15,435) holds; `seed` for 0, 3 and 90 active days is flat 10 XP per day on the new curve.
+- [x] AC7: Catching up over several days equals settling them one by one, including counters, bonuses and events.
+- [x] AC8: The migration rescales every existing hero's XP to the same fraction, leaves level and `peak_level`, initialises the week and month counters from `hero_days`, and the new CHECK accepts exactly what `HeroState` accepts.
+- [x] AC9: `hero_days.xp_gained` carries the real daily XP and a breakdown (`base, depth, variety, welcome, multiplier, comeback`) is stored with it; bonuses are in the ledger and as `XP_BONUS` events; re-running a settled day writes nothing twice.
+- [x] AC10: A simulated user active 5 days a week with 1 contribution a day reaches Lv5 within 10 calendar days and Lv15 between 60 and 80; richer days reach Lv15 sooner (the pace guard so a later change cannot silently slow the game).
+- [x] AC11: Contract, fixtures (rescaled with the same formula), `types.ts`, web copy and logic agree; `./mvnw verify` and the web checks pass.
 
 ## Out of scope
 
