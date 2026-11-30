@@ -5,6 +5,8 @@ import com.tushar27x.insightshub.hero.HeroRules.DayResult;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import com.tushar27x.insightshub.github.model.ContributionKinds;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,20 +49,133 @@ class HeroRulesTest {
     }
 
     @Nested
+    class DailyXp {
+
+        private HeroDay day(int calendar, int commits, int prs, int reviews, int issues) {
+            return new HeroDay(MON, calendar, 0, false, false, new ContributionKinds(commits, prs, reviews, issues));
+        }
+
+        private int xp(HeroDay day, int streak) {
+            return HeroRules.dailyXp(day, streak, HeroState.Progress.NONE).total();
+        }
+
+        @Test
+        void theFourWorkedExamples() {
+            assertThat(xp(day(1, 1, 0, 0, 0), 3)).isEqualTo(11);
+            assertThat(xp(day(3, 2, 0, 1, 0), 10)).isEqualTo(21);
+            assertThat(xp(day(12, 8, 3, 1, 0), 30)).isEqualTo(52);
+            assertThat(HeroRules.multiplied(30, 30, false)).isEqualTo(60);
+        }
+
+        @Test
+        void theMultiplierAtTheEdgesOfTheStreak() {
+            assertThat(HeroRules.multiplied(30, 0, false)).isEqualTo(30);
+            assertThat(HeroRules.multiplied(30, 1, false)).isEqualTo(31);
+            assertThat(HeroRules.multiplied(30, 15, false)).isEqualTo(45);
+            assertThat(HeroRules.multiplied(30, 29, false)).isEqualTo(59);
+            assertThat(HeroRules.multiplied(30, 30, false)).isEqualTo(60);
+            assertThat(HeroRules.multiplied(30, 31, false)).isEqualTo(60);
+        }
+
+        @Test
+        void depthTiers() {
+            int[][] tiers = {{1, 0}, {2, 3}, {4, 3}, {5, 6}, {9, 6}, {10, 10}, {40, 10}};
+            for (int[] tier : tiers) {
+                assertThat(HeroRules.dailyXp(day(tier[0], tier[0], 0, 0, 0), 0, HeroState.Progress.NONE).depth())
+                        .as("%d contributions", tier[0]).isEqualTo(tier[1]);
+            }
+        }
+
+        @Test
+        void varietyIsThreePerExtraKindUpToNine() {
+            assertThat(HeroRules.dailyXp(day(1, 1, 0, 0, 0), 0, HeroState.Progress.NONE).variety()).isZero();
+            assertThat(HeroRules.dailyXp(day(2, 1, 1, 0, 0), 0, HeroState.Progress.NONE).variety()).isEqualTo(3);
+            assertThat(HeroRules.dailyXp(day(3, 1, 1, 1, 0), 0, HeroState.Progress.NONE).variety()).isEqualTo(6);
+            assertThat(HeroRules.dailyXp(day(4, 1, 1, 1, 1), 0, HeroState.Progress.NONE).variety()).isEqualTo(9);
+        }
+
+        @Test
+        void aDayWithUnknownKindsHasNoVarietyAndDepthFromTheCalendar() {
+            HeroRules.XpParts parts = HeroRules.dailyXp(new HeroDay(MON, 6, 0, false, false), 0, HeroState.Progress.NONE);
+
+            assertThat(parts.variety()).isZero();
+            assertThat(parts.depth()).isEqualTo(6);
+            assertThat(parts.total()).isEqualTo(16);
+        }
+
+        @Test
+        void aBranchOnlyDayTakesItsDepthFromTheBranchCommits() {
+            HeroRules.XpParts parts = HeroRules.dailyXp(new HeroDay(MON, 0, 5, false, false), 0, HeroState.Progress.NONE);
+
+            assertThat(parts.depth()).isEqualTo(6);
+        }
+
+        @Test
+        void theCapIsAGuardAndWelcomeComesAfterIt() {
+            assertThat(HeroRules.capped(36)).isEqualTo(30);
+            assertThat(HeroRules.capped(29)).isEqualTo(29);
+            // the largest day the tables allow: 10 + 10 + 9 = 29; as a new user's first day at streak 30: (29 + 10) x 2
+            HeroState.Progress fresh = new HeroState.Progress(7, 0, 0, null, 0, null, 0);
+            assertThat(HeroRules.dailyXp(day(20, 15, 3, 1, 1), 30, HeroState.Progress.NONE).total()).isEqualTo(58);
+            HeroRules.XpParts first = HeroRules.dailyXp(day(20, 15, 3, 1, 1), 30, fresh);
+            assertThat(first.welcome()).isEqualTo(10);
+            assertThat(first.total()).isEqualTo(78);
+        }
+
+        @Test
+        void thePartsAreWhatWasPaid() {
+            HeroState state = hero(5, 0, 3, 10);
+            DayResult result = HeroRules.evaluateDay(state, day(3, 2, 0, 1, 0));
+
+            assertThat(result.xpGained()).isEqualTo(21);
+            assertThat(result.parts().base()).isEqualTo(10);
+            assertThat(result.parts().depth()).isEqualTo(3);
+            assertThat(result.parts().variety()).isEqualTo(3);
+            assertThat(result.parts().multiplier30()).isEqualTo(40);
+            assertThat(result.state().xp()).isEqualTo(21);
+        }
+
+        @Test
+        void aBigDayCrossingThreeLevelsEmitsThreeDistinctLevelUps() {
+            // level 1 needs 27 and level 2 needs 39: from (1, 26) a 58 XP day ends at (3, 18)
+            HeroState state = new HeroState(1, 26, 3, 30, SUN);
+            DayResult result = HeroRules.evaluateDay(state, day(20, 15, 3, 1, 1));
+
+            assertThat(result.xpGained()).isEqualTo(58);
+            assertThat(result.state().level()).isEqualTo(3);
+            assertThat(result.state().xp()).isEqualTo(26 + 58 - 27 - 39);
+            assertThat(result.state().peakLevel()).isEqualTo(3);
+            assertThat(result.events()).extracting(HeroEvent::type).containsExactly(LEVEL_UP, LEVEL_UP);
+            assertThat(result.events().get(0).ref()).isEmpty();
+            assertThat(result.events().get(1).ref()).isEqualTo("to:3");
+            assertThat(result.events().get(1).details()).isEqualTo(Map.of("from", 2, "to", 3));
+        }
+
+        @Test
+        void aRestDayWithNoActivityGivesNoXp() {
+            DayResult result = HeroRules.evaluateDay(hero(2, 10, 3, 6), rest(MON, 0));
+
+            assertThat(result.xpGained()).isZero();
+            assertThat(result.parts()).isNull();
+            assertThat(result.state().streak()).isEqualTo(6);
+        }
+    }
+
+    @Nested
     class ActiveDay {
 
         @Test
-        void givesTenXpAndExtendsTheStreak() {
-            DayResult result = HeroRules.evaluateDay(hero(2, 20, 2, 4), active(MON));
+        void givesTheDailyXpAndExtendsTheStreak() {
+            DayResult result = HeroRules.evaluateDay(hero(2, 20, 2, 4), active(MON)); // 10 x 34/30 = 11
 
-            assertThat(result.state()).isEqualTo(new HeroState(2, 30, 2, 5, MON));
-            assertThat(result.xpGained()).isEqualTo(10);
+            assertThat(result.state()).isEqualTo(new HeroState(2, 31, 2, 5, MON));
+            assertThat(result.xpGained()).isEqualTo(11);
             assertThat(result.events()).isEmpty();
         }
 
         @Test
         void branchCommitsAloneCountAsActive() {
-            DayResult result = HeroRules.evaluateDay(hero(1, 0, 3, 0), new HeroDay(MON, 0, 2, false, false));
+            DayResult result = HeroRules.evaluateDay(hero(1, 0, 3, 0), new HeroDay(MON, 0, 1, false, false));
 
             assertThat(result.xpGained()).isEqualTo(10);
             assertThat(result.state().streak()).isEqualTo(1);
@@ -147,7 +262,7 @@ class HeroRulesTest {
         void withActivityCountsAsActive() {
             DayResult result = HeroRules.evaluateDay(hero(2, 20, 2, 2), rest(MON, 3));
 
-            assertThat(result.state()).isEqualTo(new HeroState(2, 30, 3, 3, MON));
+            assertThat(result.state()).isEqualTo(new HeroState(2, 33, 3, 3, MON)); // 13 x 32/30
             assertThat(types(result)).containsExactly(LIFE_GAINED);
         }
 
@@ -232,7 +347,7 @@ class HeroRulesTest {
         void withActivityCountsAsActive() {
             DayResult result = HeroRules.evaluateDay(hero(1, 0, 3, 0), new HeroDay(MON, 2, 0, false, true));
 
-            assertThat(result.xpGained()).isEqualTo(10);
+            assertThat(result.xpGained()).isEqualTo(13); // 2 contributions: depth +3
             assertThat(result.state().streak()).isEqualTo(1);
         }
     }
@@ -543,13 +658,13 @@ class HeroRulesTest {
     class KindsAreCarriedNotScoredYet {
 
         @Test
-        void aDaysKindsDoNotChangeTheCurrentResult() {
+        void moreKindsPayMoreThanAPlainDay() {
             HeroDay plain = new HeroDay(MON, 1, 0, false, false);
             HeroDay rich = new HeroDay(MON, 1, 0, false, false,
                     new com.tushar27x.insightshub.github.model.ContributionKinds(3, 2, 1, 1));
 
-            assertThat(HeroRules.evaluateDay(hero(2, 20, 2, 4), rich))
-                    .isEqualTo(HeroRules.evaluateDay(hero(2, 20, 2, 4), plain));
+            assertThat(HeroRules.evaluateDay(hero(2, 20, 2, 4), plain).xpGained()).isEqualTo(11);
+            assertThat(HeroRules.evaluateDay(hero(2, 20, 2, 4), rich).xpGained()).isEqualTo(21); // (10 + 9) x 34/30 = 21.5, rounded down
         }
     }
 }

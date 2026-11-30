@@ -131,7 +131,7 @@ class HeroServiceTest {
         assertThat(heroes.states.get(ID).lastEvaluatedOn()).isEqualTo(OCT_14);
 
         assertThat(serviceAt("2026-10-16T00:30:00Z").evaluate(ID)).isEqualTo(1);
-        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(1, 10, 3, 1, OCT_15));
+        assertThat(heroes.states.get(ID)).isEqualTo(new HeroState(1, 13, 3, 1, OCT_15));
     }
 
     @Test
@@ -150,7 +150,7 @@ class HeroServiceTest {
                 org.assertj.core.groups.Tuple.tuple(LIFE_LOST, OCT_15),
                 org.assertj.core.groups.Tuple.tuple(LEVEL_DOWN, OCT_15));
         assertThat(heroes.daysOf(ID)).containsExactly(
-                new SettledDay(OCT_13, 10, 6), new SettledDay(OCT_14, 0, 0), new SettledDay(OCT_15, 0, 0));
+                new SettledDay(OCT_13, 15, 6), new SettledDay(OCT_14, 0, 0), new SettledDay(OCT_15, 0, 0));
     }
 
     @Test
@@ -323,10 +323,10 @@ class HeroServiceTest {
 
         assertThat(serviceAt("2026-10-16T09:00:00Z").evaluate(ID)).isEqualTo(1);
 
-        // 40 (award) + 10 (the day) = 50: level 2 with 23 over (level 1 costs 27); the settle kept the award's XP
+        // 40 (award) + 13 (the day: 2 contributions) = 53: level 2 with 26 over (level 1 costs 27); the settle kept the award's XP
         HeroState state = heroes.states.get(ID);
         assertThat(state.level()).isEqualTo(2);
-        assertThat(state.xp()).isEqualTo(23);
+        assertThat(state.xp()).isEqualTo(26);
         assertThat(state.lastEvaluatedOn()).isEqualTo(OCT_15);
     }
 

@@ -26,7 +26,7 @@ Branch `spec/002-xp-v3-rules`; the three documents are the first commit.
 
 ## T4 · Daily XP (tests first)
 
-- [ ] **Goal:** pure `HeroRules.dailyXp` with parts (base, depth, variety, cap, multiplier) and the multi-level loop in `evaluateDay`; `DayResult` carries `parts`.
+- [x] **Goal:** pure `HeroRules.dailyXp` with parts (base, depth, variety, cap, multiplier) and the multi-level loop in `evaluateDay`; `DayResult` carries `parts`.
 - **Files:** `hero/HeroRules.java`, `HeroRulesTest`
 - **Check:** `./mvnw -q test -Dtest=HeroRulesTest`
 - **Covers:** AC1, AC5
