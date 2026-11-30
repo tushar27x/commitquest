@@ -150,8 +150,32 @@ class HeroServiceTest {
                 org.assertj.core.groups.Tuple.tuple(LIFE_LOST, OCT_14),
                 org.assertj.core.groups.Tuple.tuple(LIFE_LOST, OCT_15),
                 org.assertj.core.groups.Tuple.tuple(LEVEL_DOWN, OCT_15));
-        assertThat(heroes.daysOf(ID)).containsExactly(
-                new SettledDay(OCT_13, 15, 6), new SettledDay(OCT_14, 0, 0), new SettledDay(OCT_15, 0, 0));
+        assertThat(heroes.daysOf(ID)).extracting(SettledDay::onDate, SettledDay::xpGained, SettledDay::streak)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(OCT_13, 15, 6),
+                        org.assertj.core.groups.Tuple.tuple(OCT_14, 0, 0), org.assertj.core.groups.Tuple.tuple(OCT_15, 0, 0));
+        assertThat(heroes.daysOf(ID).get(0).parts()).containsEntry("base", 10).containsEntry("depth", 3)
+                .containsEntry("variety", 0).containsEntry("welcome", 0).containsEntry("comeback", false)
+                .containsEntry("total", 15);
+        assertThat(heroes.daysOf(ID).get(1).parts()).isNull();
+    }
+
+    @Test
+    void aWeeklyBonusIsPaidWithItsLedgerRowAndEventOnce() {
+        heroes.states.put(ID, new HeroState(9, 9, 0, 3, 0, OCT_12, new HeroState.Progress(0, 0, 0, OCT_12, 4, OCT_1, 4)));
+        active(OCT_13);
+        HeroService service = serviceAt("2026-10-16T09:00:00Z");
+
+        service.evaluate(ID);
+
+        assertThat(ledger.findTypes(ID)).contains("weekly:2026-W42");
+        assertThat(ledger.xp.get(ID + ":weekly:2026-W42")).isEqualTo(20);
+        assertThat(heroes.eventsOf(ID)).filteredOn(e -> e.type() == HeroEventType.XP_BONUS)
+                .extracting(HeroEvent::ref, e -> e.details().get("xp")).contains(
+                        org.assertj.core.groups.Tuple.tuple("weekly:2026-W42", 20));
+        assertThat(heroes.states.get(ID).xp()).isEqualTo(10 + 3 + 20); // the day (2 contributions) and the bonus
+
+        service.evaluate(ID); // nothing left to settle: nothing twice
+        assertThat(heroes.eventsOf(ID)).filteredOn(e -> "weekly:2026-W42".equals(e.ref())).hasSize(1);
     }
 
     @Test

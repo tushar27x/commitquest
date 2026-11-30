@@ -77,6 +77,20 @@ class HeroAwardsTest {
     }
 
     @Test
+    void aBoostThatCrossesTwoLevelsEmitsTwoLevelUpsWithDistinctRefs() {
+        heroes.states.put(ID, new HeroState(1, 26, 3, 0, DAY)); // +40 = 66 = 27 + 39: levels 2 and 3, nothing over
+
+        awards.pay(ID, Award.ARENA_ON);
+
+        assertThat(heroes.states.get(ID).level()).isEqualTo(3);
+        assertThat(heroes.states.get(ID).xp()).isZero();
+        assertThat(heroes.eventsOf(ID)).extracting(HeroEvent::type, HeroEvent::ref).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.XP_BONUS, "ARENA_ON"),
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ARENA_ON"),
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ARENA_ON:to:3"));
+    }
+
+    @Test
     void twoAwardsOnOneDayKeepBothEvents() {
         awards.pay(ID, Award.ARENA_ON);
         awards.pay(ID, Award.ALERTS_ON);

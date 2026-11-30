@@ -477,8 +477,9 @@ class ApiContractIT {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         saveInsights(user); // GET /hero needs them too: the first sync writes the insights, then seeds the hero
         assertThat(heroService.seedIfMissing(user)).isTrue(); // no activity yet: level 1, 0 XP, 3 hearts
-        jdbc.update("UPDATE v2.hero_state SET last_evaluated_on = ? WHERE user_id = ?", today.minusDays(15), user);
-        for (int n = 13; n >= 9; n--) {
+        // no welcome bonus, so the active days give about 30 XP: one level
+        jdbc.update("UPDATE v2.hero_state SET last_evaluated_on = ?, welcome_left = 0 WHERE user_id = ?", today.minusDays(15), user);
+        for (int n = 13; n >= 11; n--) { // three active days: a level and a heart, then the misses end in a faint
             jdbc.update("INSERT INTO v2.daily_contributions (user_id, date, calendar_count) VALUES (?, ?, 1)",
                     user, today.minusDays(n));
         }

@@ -107,6 +107,23 @@ class HeroAwardIT {
     }
 
     @Test
+    void aBoostCrossingTwoLevelsKeepsBothLevelUpEvents() {
+        jdbc.update("UPDATE v2.hero_state SET level = 1, peak_level = 1, xp = 26 WHERE user_id = ?", USER);
+
+        awards.pay(USER, Award.ARENA_ON); // 26 + 40 = 66 = 27 + 39
+
+        assertThat(heroes.findState(USER)).hasValueSatisfying(s -> {
+            assertThat(s.level()).isEqualTo(3);
+            assertThat(s.xp()).isZero();
+            assertThat(s.peakLevel()).isEqualTo(3);
+        });
+        assertThat(allEvents()).extracting(HeroEvent::type, HeroEvent::ref).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.XP_BONUS, "ARENA_ON"),
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ARENA_ON"),
+                org.assertj.core.groups.Tuple.tuple(HeroEventType.LEVEL_UP, "bonus:ARENA_ON:to:3"));
+    }
+
+    @Test
     void twoThreadsPayTheSameAwardOnce() throws Exception {
         int threads = 6;
         ExecutorService pool = Executors.newFixedThreadPool(threads);

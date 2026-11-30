@@ -40,7 +40,7 @@ Branch `spec/002-xp-v3-rules`; the three documents are the first commit.
 
 ## T6 · Writer and service
 
-- [ ] **Goal:** `HeroWriter.apply` stores parts and the bonuses' ledger rows; the boost `LEVEL_UP` refs get the level; `HeroService` seeds `Progress`.
+- [x] **Goal:** `HeroWriter.apply` stores parts and the bonuses' ledger rows; the boost `LEVEL_UP` refs get the level; `HeroService` seeds `Progress`.
 - **Files:** `hero/HeroWriter.java`, `hero/HeroService.java`, `HeroServiceTest`, `HeroAwardsTest`, `it/HeroSettleIT.java`, `it/HeroAwardIT.java`
 - **Check:** `./mvnw -q test -Dtest='HeroServiceTest,HeroAwardsTest'` then `./mvnw -q verify -Dit.test='HeroSettleIT,HeroAwardIT' -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
 - **Covers:** AC5, AC7, AC9

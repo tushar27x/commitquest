@@ -114,11 +114,12 @@ class HeroRepositoryIT {
 
         List<SettledDay> days = heroes.findDays(USER, today.minusDays(10), today);
         assertThat(days).extracting(SettledDay::onDate).containsExactlyElementsOf(due);
-        assertThat(days.getFirst().xpGained()).isEqualTo(10);
+        assertThat(days.getFirst().xpGained()).isEqualTo(20); // 10 + the welcome 10: the seed counted one active day of seven
         assertThat(days.subList(1, days.size())).allSatisfy(d -> assertThat(d.xpGained()).isZero());
 
         // Oldest first, JSONB details read back: one heart lost per inactive day, 3 → 2 (→ 1).
-        List<HeroEvent> events = heroes.findEvents(USER, today.minusDays(10), today);
+        List<HeroEvent> events = heroes.findEvents(USER, today.minusDays(10), today).stream()
+                .filter(e -> e.type() != HeroEventType.LEVEL_UP).toList(); // the welcome day may also pay a level
         assertThat(events).extracting(HeroEvent::type).containsOnly(HeroEventType.LIFE_LOST).hasSize(due.size() - 1);
         assertThat(events.getFirst().onDate()).isEqualTo(today.minusDays(2));
         assertThat(events.getFirst().details()).containsEntry("lives", 2).containsEntry("reason", "NO_ACTIVITY");
