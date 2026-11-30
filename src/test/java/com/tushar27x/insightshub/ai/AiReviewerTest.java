@@ -222,6 +222,14 @@ class AiReviewerTest {
     }
 
     @Test
+    void theTextsAreToldNeverToQuoteExactCounts() throws IOException {
+        // the Journal card shows live totals while the texts stay until the data moves 10%: no digits in the texts
+        String text = new ClassPathResource("prompts/insights-texts.st").getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(text).contains("never write an", "exact count", "nearly a thousand commits");
+    }
+
+    @Test
     void sheetValidation() {
         assertThat(AiReviewer.isValidSheet(new CharacterSheet("Ada, Paladin of Streaks", "lore"), "Paladin")).isTrue();
         assertThat(AiReviewer.isValidSheet(new CharacterSheet("ada the PALADIN", "lore"), "Paladin")).isTrue();
