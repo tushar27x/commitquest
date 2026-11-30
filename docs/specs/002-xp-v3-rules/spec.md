@@ -24,7 +24,7 @@ Today a day is worth a flat 10 XP and a level costs `50 × n`, so Lv15 takes abo
 | welcome | +10 on each of the user's first 7 active days, added after the cap |
 | multiplier | `1 + min(streak, 30) / 30` with the streak **before** the day (1.0× at 0, 1.5× at 15, 2.0× from 30). A rest day pauses the streak without breaking it |
 
-Worked examples (tests): 1 contribution at streak 3 → 11; 3 contributions, a commit and a review, streak 10 → 21; 12 contributions of 3 kinds at streak 30 → 52; the cap at streak 30 → 60. A day with unknown kinds (older than the scan window) has variety 0 and takes depth from the calendar total. A day that crosses several levels emits one `LEVEL_UP` per level.
+Worked examples (tests): 1 contribution at streak 3 → 11; 3 contributions, a commit and a review, streak 10 → 21; 12 contributions of 3 kinds at streak 30 → 52; a raw of 30 at streak 30 → 60 (the multiplier's maximum; the table cannot reach raw 30 by itself, see the note below). A day with unknown kinds (older than the scan window) has variety 0 and takes depth from the calendar total. A day that crosses several levels emits one `LEVEL_UP` per level.
 
 **Level cost (#85).** Going from level `n` to `n+1` costs `15 + 12n` XP (was `50n`): 27 from Lv1, 75 from Lv5, 135 from Lv10, 195 from Lv15. `GET /hero`'s `xp_for_next` follows. Existing heroes keep their level; their XP is rescaled to the same fraction of the new cost (`xp × new ÷ old`, rounded down), so a Lv2 hero with 90/100 XP becomes 35/39. `peak_level` is untouched. A first login still seeds flat 10 XP per active day with no multipliers.
 
@@ -43,7 +43,7 @@ A bonus is paid on the day that completes its condition, once per period, and re
 
 ## Acceptance criteria
 
-- [ ] AC1: The four worked examples give 11, 21, 52 and 60 XP; the multiplier at streak 0, 1, 15, 29, 30 and 31 is as specified (capped at 2.0×); the 30 cap holds (20 contributions of 4 kinds → raw 30); depth tiers at 1, 2, 4, 5, 9, 10 contributions; variety up to +9.
+- [ ] AC1: The four worked examples give 11, 21, 52 and 60 XP; the multiplier at streak 0, 1, 15, 29, 30 and 31 is as specified (capped at 2.0×); the 30 cap holds (the table's largest sum is 10 + 10 + 9 = 29, so 20 contributions of 4 kinds give raw 29; the cap is pinned on the rule's helper with a sum of 36, and a raw of 30 at streak 30 gives 60 through the multiplier); welcome is added after the cap (that same day as a new user's first: 29 + 10 = 39, ×2.0 = 78); depth tiers at 1, 2, 4, 5, 9, 10 contributions; variety up to +9.
 - [ ] AC2: Welcome applies on active days 1–7 only, is multiplied, and seeded active days count against the 7. A rest day with no activity gives no XP and pauses the streak.
 - [ ] AC3: Comeback: after exactly 3 missed days the next 3 active days get at least 1.5×, the fourth does not; rest days in between do not count as missed or break the run.
 - [ ] AC4: Weekly +20 on the 5th active-or-rest day of a Monday-start week, once (the Sunday vs next-Monday boundary); monthly +100 on the 20th active day, not on 19, with a month boundary in a zone ahead of UTC; streak milestones pay once each at 7/14/30/60/100 and again for a rebuilt streak; none of them is multiplied.
@@ -64,6 +64,8 @@ A bonus is paid on the day that completes its condition, once per period, and re
 ## Open questions
 
 Decided with the developer on 2026-11-29: rescale existing XP by the same fraction; welcome for new users only (seeded days count against the 7); exact "XP to go" copy on Home; rest days do not count towards the monthly bonus.
+
+Found while implementing T4 (the issue's own example is inconsistent): #84 says "20 contributions across 4 kinds is 30, not 36" and a "Maximum" row at raw 30, but base 10 + depth 10 + variety 9 is at most 29, so the cap of 30 can never bind with these tables; welcome is added after it. The cap stays as a guard and is tested on the helper; the "60" example is tested on the multiplier. No rule or number changes.
 
 Assumptions to confirm at approval:
 1. **"Contributions that day"** (depth) is the calendar total; a day the calendar shows as empty but the branch scan found commits uses the branch commit count.
