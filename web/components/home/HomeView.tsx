@@ -1,5 +1,6 @@
 "use client";
 
+import { NextItem } from "@/components/hero/NextItem";
 import { useHero, useHeroEvents } from "@/lib/queries";
 import { HeroScene } from "./HeroScene";
 import { LevelPanel, RecentCard, TodayCard, WeekCard } from "./HomeCards";
@@ -17,6 +18,8 @@ export function HomeView() {
       <HeroScene hero={hero} events={events.data?.events} />
       <div className="flex min-w-0 flex-col gap-3.5 px-3 md:grid md:grid-cols-[repeat(auto-fit,minmax(320px,1fr))] md:gap-6 md:px-0">
         <LevelPanel hero={hero} />
+        {/* Phone only: from md up the teaser sits in the level panel. */}
+        <NextItem hero={hero} className="bg-stone px-3.5 py-3 shadow-px md:hidden" />
         <TodayCard hero={hero} />
         <WeekCard hero={hero} />
         <RecentCard today={hero.today.date} events={events} />
