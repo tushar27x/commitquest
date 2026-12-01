@@ -133,7 +133,8 @@ public class HeroQueryService {
                 .map(HeroQueryService::event)
                 .toList();
         List<HeroEventsResponse.XpDay> xpDays = heroes.findDays(userId, from, today).stream()
-                .map(day -> new HeroEventsResponse.XpDay(day.onDate(), day.xpGained(), day.streak()))
+                .map(day -> new HeroEventsResponse.XpDay(day.onDate(), day.xpGained(), day.streak(),
+                        HeroEventsResponse.Parts.of(day.parts())))
                 .toList();
         return Optional.of(new HeroEventsResponse(events, xpDays));
     }

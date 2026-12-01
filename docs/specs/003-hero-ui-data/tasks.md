@@ -11,7 +11,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T2 · `parts` on `xp_days` (tests first)
 
-- [ ] **Goal:** `xp_days[].parts` is a typed record from the stored map, null when absent; `HeroQueryServiceTest` expects it for a welcome day, a multiplier day and a null day.
+- [x] **Goal:** `xp_days[].parts` is a typed record from the stored map, null when absent; `HeroQueryServiceTest` expects it for a welcome day, a multiplier day and a null day.
 - **Files:** `src/main/java/com/tushar27x/insightshub/user/HeroEventsResponse.java`, `user/HeroQueryService.java`, `src/test/java/com/tushar27x/insightshub/user/HeroQueryServiceTest.java`
 - **Check:** `./mvnw -q test -Dtest=HeroQueryServiceTest`
 - **Covers:** AC1, AC2

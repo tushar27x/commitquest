@@ -199,12 +199,43 @@ class HeroQueryServiceTest {
     }
 
     @Test
+    void aDayExposesItsStoredBreakdownAndAnUnrecordedOneIsNull() {
+        Map<String, Object> stored = new java.util.LinkedHashMap<>();
+        stored.put("base", 10);
+        stored.put("depth", 3);
+        stored.put("variety", 3);
+        stored.put("welcome", 10);
+        stored.put("multiplier", 1.5); // a comeback day: the 1.5 that was used
+        stored.put("comeback", true);
+        stored.put("total", 36);
+        heroes.insertDays(ID, List.of(new SettledDay(MON, 36, 4, stored), new SettledDay(MON.plusDays(1), 10, 5),
+                new SettledDay(MON.plusDays(2), 0, 0, null)));
+
+        List<HeroEventsResponse.XpDay> days = serviceAt(FRIDAY_EVENING).events(ID, 30).orElseThrow().xpDays();
+
+        assertThat(days.get(0).parts()).isEqualTo(new HeroEventsResponse.Parts(10, 3, 3, 10, 1.5, true, 36));
+        assertThat(days.get(0).parts().total()).isEqualTo(days.get(0).xp());
+        assertThat(days.get(1).parts()).isNull(); // seeded or settled before V12
+        assertThat(days.get(2).parts()).isNull(); // a day that gave nothing
+    }
+
+    @Test
+    void aWholeNumberMultiplierStoredAsAnIntegerStillReads() {
+        Map<String, Object> stored = Map.of("base", 10, "depth", 0, "variety", 0, "welcome", 0, "multiplier", 1,
+                "comeback", false, "total", 10);
+        heroes.insertDays(ID, List.of(new SettledDay(MON, 10, 1, stored)));
+
+        assertThat(serviceAt(FRIDAY_EVENING).events(ID, 30).orElseThrow().xpDays().get(0).parts().multiplier())
+                .isEqualTo(1.0);
+    }
+
+    @Test
     void theWindowEndsTodayInTheUsersZone() {
         heroes.insertDays(ID, List.of(new SettledDay(MON.plusDays(2), 0, 0), new SettledDay(MON.plusDays(3), 10, 1)));
 
         HeroEventsResponse oneDay = serviceAt(FRIDAY_EVENING).events(ID, 1).orElseThrow();
 
-        assertThat(oneDay.xpDays()).containsExactly(new HeroEventsResponse.XpDay(MON.plusDays(3), 10, 1));
+        assertThat(oneDay.xpDays()).containsExactly(new HeroEventsResponse.XpDay(MON.plusDays(3), 10, 1, null));
         assertThat(oneDay.events()).isEmpty();
     }
 }
