@@ -504,6 +504,17 @@ class HeroRulesTest {
         }
 
         @Test
+        void threeActiveDaysSeedThirtyXpWhichIsLevelTwoWithThreeLeft() {
+            List<LocalDate> active = List.of(yesterday.minusDays(20), yesterday.minusDays(10), yesterday.minusDays(5));
+
+            // 30 XP flat: level 1 costs 27
+            HeroState seeded = HeroRules.seed(active, yesterday);
+
+            assertThat(seeded.level()).isEqualTo(2);
+            assertThat(seeded.xp()).isEqualTo(3);
+        }
+
+        @Test
         void onlyTheLastNinetyDaysCount() {
             List<LocalDate> active = List.of(
                     yesterday.minusDays(HeroRules.SEED_DAYS - 1), // day 90: counted

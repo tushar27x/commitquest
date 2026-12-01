@@ -4,7 +4,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T1 · Audit the test matrix (#89)
 
-- [ ] **Goal:** map the 13 cases of #89 to existing tests by reading their assertions; add a test for any case with none.
+- [x] **Goal:** map the 13 cases of #89 to existing tests by reading their assertions; add a test for any case with none.
 - **Files:** `src/test/java/com/tushar27x/insightshub/hero/HeroRulesTest.java`, `PaceTest.java`, `XpAwardsTest.java` (only if a gap is found); the mapping goes in the PR text, not in the repo
 - **Check:** `./mvnw -q test -Dtest='HeroRulesTest,PaceTest,XpAwardsTest'`
 - **Covers:** AC6
