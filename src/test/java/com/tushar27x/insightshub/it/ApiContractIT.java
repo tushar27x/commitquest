@@ -42,6 +42,7 @@ import static com.tushar27x.insightshub.it.ContractShape.ARCHETYPES;
 import static com.tushar27x.insightshub.it.ContractShape.DATE;
 import static com.tushar27x.insightshub.it.ContractShape.EVENT_TYPES;
 import static com.tushar27x.insightshub.it.ContractShape.INSTANT;
+import static com.tushar27x.insightshub.it.ContractShape.ONE_TIME_AWARDS;
 import static com.tushar27x.insightshub.it.ContractShape.WEEKDAYS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -139,10 +140,25 @@ class ApiContractIT {
         assertJson(eventsResponse, 200);
         assertRateLimitHeaders(eventsResponse);
         JsonNode events = body(eventsResponse);
-        assertFits(events, "hero-events.json", new Spec(Set.of(), Set.of(), Set.of("$.events[].details"), List.of(
-                Rule.oneOf("$.events[].type", EVENT_TYPES),
-                Rule.format("$.events[].on_date", DATE),
-                Rule.format("$.xp_days[].on_date", DATE))));
+        assertFits(events, "hero-events.json", new Spec(Set.of("$.xp_days[].parts"), Set.of(), Set.of("$.events[].details"),
+                List.of(Rule.oneOf("$.events[].type", EVENT_TYPES),
+                        Rule.format("$.events[].on_date", DATE),
+                        Rule.format("$.xp_days[].on_date", DATE))));
+        // A day's breakdown is null or has the fixture's keys (the shape check skips a null sample), and adds up.
+        JsonNode sampleParts = null;
+        for (JsonNode day : ContractShape.fixture("hero-events.json").get("xp_days")) {
+            if (!day.get("parts").isNull()) {
+                sampleParts = day.get("parts");
+            }
+        }
+        for (JsonNode day : events.get("xp_days")) {
+            JsonNode parts = day.get("parts");
+            assertThat(parts).as("xp_days[].parts is present, null or an object").isNotNull();
+            if (!parts.isNull()) {
+                assertThat(new TreeSet<>(parts.propertyNames())).isEqualTo(new TreeSet<>(sampleParts.propertyNames()));
+                assertThat(parts.get("total").intValue()).isEqualTo(day.get("xp").intValue());
+            }
+        }
 
         // Every type B5 and B6 can emit came back, each with the details the contract defines for it.
         Set<String> types = new TreeSet<>();
@@ -518,7 +534,7 @@ class ApiContractIT {
                         Rule.format("$.today.date", DATE), Rule.format("$.today.day_ends_at", INSTANT),
                         Rule.format("$.last_evaluated_on", DATE), Rule.oneOf("$.rest_days[]", WEEKDAYS),
                         Rule.oneOf("$.class.chosen", ARCHETYPES), Rule.oneOf("$.class.current", ARCHETYPES),
-                        Rule.oneOf("$.class.scored", ARCHETYPES), Rule.oneOf("$.class.qualified[]", ARCHETYPES),
+                        Rule.oneOf("$.claimed_awards[]", ONE_TIME_AWARDS), Rule.oneOf("$.class.scored", ARCHETYPES), Rule.oneOf("$.class.qualified[]", ARCHETYPES),
                         Rule.format("$.class.can_switch_at", INSTANT)));
     }
 

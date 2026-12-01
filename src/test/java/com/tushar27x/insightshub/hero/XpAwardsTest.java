@@ -53,4 +53,11 @@ class XpAwardsTest {
 
         assertThat(due).containsExactly(Award.ARENA_ON);
     }
+
+    @Test
+    void claimedListsTheOneTimeAwardsInOrderAndLeavesRecurringKeysOut() {
+        assertThat(XpAwards.claimed(Set.of())).isEmpty();
+        assertThat(XpAwards.claimed(Set.of("FIRST_REVIEW", "weekly:2026-W48", "ARENA_ON", "streak:30:2026-11-20", "WEEKLY")))
+                .containsExactly("ARENA_ON", "FIRST_REVIEW");
+    }
 }

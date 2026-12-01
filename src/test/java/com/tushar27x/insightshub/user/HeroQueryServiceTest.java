@@ -8,6 +8,7 @@ import com.tushar27x.insightshub.hero.HeroEventType;
 import com.tushar27x.insightshub.hero.HeroProperties;
 import com.tushar27x.insightshub.hero.HeroState;
 import com.tushar27x.insightshub.hero.InMemoryHeroRepository;
+import com.tushar27x.insightshub.hero.InMemoryXpAwardsRepository;
 import com.tushar27x.insightshub.hero.Mood;
 import com.tushar27x.insightshub.hero.RestDays;
 import com.tushar27x.insightshub.hero.WeekStatus;
@@ -55,6 +56,7 @@ class HeroQueryServiceTest {
     private final InsightsRepository insightsRepository = mock(InsightsRepository.class);
     private final DailyContributionsRepository activity = mock(DailyContributionsRepository.class);
     private final InMemoryHeroRepository heroes = new InMemoryHeroRepository();
+    private final InMemoryXpAwardsRepository awards = new InMemoryXpAwardsRepository();
     private final Map<LocalDate, DayCounts> stored = new TreeMap<>();
     private Users user;
 
@@ -76,13 +78,17 @@ class HeroQueryServiceTest {
         stored.put(MON, new DayCounts(5, 0));
         stored.put(MON.plusDays(1), new DayCounts(2, 0));
         stored.put(MON.plusDays(3), new DayCounts(0, 1));
+        // paid on Monday (the Arena) and Tuesday (a class pick); a weekly bonus sits in the same ledger
+        awards.insert(ID, "CLASS_CONFIRMED", 15, FRIDAY_EVENING);
+        awards.insert(ID, "ARENA_ON", 40, FRIDAY_EVENING);
+        awards.insert(ID, "weekly:2026-W41", 20, FRIDAY_EVENING);
         heroes.states.put(ID, new HeroState(7, 39, 2, 1, MON.plusDays(3)));
         heroes.insertEvents(ID, List.of(new HeroEvent(HeroEventType.LIFE_LOST, MON.plusDays(2),
                 Map.of("lives", 2, "reason", "NO_ACTIVITY"))));
     }
 
     private HeroQueryService serviceAt(Instant now) {
-        return new HeroQueryService(usersRepository, insightsRepository, heroes, activity,
+        return new HeroQueryService(usersRepository, insightsRepository, heroes, activity, awards,
                 new HeroProperties(4, 40, Duration.ofDays(7)), Clock.fixed(now, ZoneOffset.UTC));
     }
 
@@ -91,6 +97,21 @@ class HeroQueryServiceTest {
         HeroResponse expected = json.readValue(Fixtures.read("hero.json"), HeroResponse.class);
 
         assertThat(serviceAt(FRIDAY_EVENING).hero(ID)).contains(expected);
+    }
+
+    @Test
+    void claimedAwardsListsTheOneTimeAwardsInOrderWithoutRecurringKeys() {
+        assertThat(serviceAt(FRIDAY_EVENING).hero(ID).orElseThrow().claimedAwards())
+                .containsExactly("ARENA_ON", "CLASS_CONFIRMED");
+    }
+
+    @Test
+    void aHeroWithNoAwardsHasAnEmptyListNotNull() {
+        InMemoryXpAwardsRepository none = new InMemoryXpAwardsRepository();
+        HeroQueryService service = new HeroQueryService(usersRepository, insightsRepository, heroes, activity, none,
+                new HeroProperties(4, 40, Duration.ofDays(7)), Clock.fixed(FRIDAY_EVENING, ZoneOffset.UTC));
+
+        assertThat(service.hero(ID).orElseThrow().claimedAwards()).isEmpty();
     }
 
     @Test
@@ -193,9 +214,72 @@ class HeroQueryServiceTest {
         expected.events().forEach(event -> heroes.insertEvents(ID,
                 List.of(new HeroEvent(event.type(), event.onDate(), event.details()))));
         heroes.insertDays(ID, expected.xpDays().stream()
-                .map(day -> new SettledDay(day.onDate(), day.xp(), day.streak())).toList());
+                .map(day -> new SettledDay(day.onDate(), day.xp(), day.streak(), storedParts(day.parts()))).toList());
 
         assertThat(serviceAt(FRIDAY_EVENING).events(ID, 30)).contains(expected);
+    }
+
+    /** What {@code HeroWriter.partsOf} stores for a day. */
+    private static Map<String, Object> storedParts(HeroEventsResponse.Parts parts) {
+        if (parts == null) {
+            return null;
+        }
+        Map<String, Object> map = new java.util.LinkedHashMap<>();
+        map.put("base", parts.base());
+        map.put("depth", parts.depth());
+        map.put("variety", parts.variety());
+        map.put("welcome", parts.welcome());
+        map.put("multiplier", parts.multiplier());
+        map.put("comeback", parts.comeback());
+        map.put("total", parts.total());
+        return map;
+    }
+
+    @Test
+    void theFixtureBreakdownsAddUpToTheirDay() {
+        HeroEventsResponse fixture = json.readValue(Fixtures.read("hero-events.json"), HeroEventsResponse.class);
+
+        assertThat(fixture.xpDays()).anySatisfy(day -> assertThat(day.parts()).isNull()); // the nullable shape
+        assertThat(fixture.xpDays()).anySatisfy(day -> assertThat(day.parts()).isNotNull());
+        fixture.xpDays().stream().filter(day -> day.parts() != null).forEach(day -> {
+            HeroEventsResponse.Parts p = day.parts();
+            int raw = Math.min(30, p.base() + p.depth() + p.variety()) + p.welcome();
+            assertThat(p.total()).as(day.onDate().toString()).isEqualTo(day.xp());
+            assertThat((int) Math.floor(raw * p.multiplier() + 1e-9)).as(day.onDate().toString()).isEqualTo(day.xp());
+        });
+        fixture.xpDays().stream().filter(day -> day.xp() == 0)
+                .forEach(day -> assertThat(day.parts()).as(day.onDate().toString()).isNull());
+    }
+
+    @Test
+    void aDayExposesItsStoredBreakdownAndAnUnrecordedOneIsNull() {
+        Map<String, Object> stored = new java.util.LinkedHashMap<>();
+        stored.put("base", 10);
+        stored.put("depth", 3);
+        stored.put("variety", 3);
+        stored.put("welcome", 10);
+        stored.put("multiplier", 1.5); // a comeback day: the 1.5 that was used
+        stored.put("comeback", true);
+        stored.put("total", 36);
+        heroes.insertDays(ID, List.of(new SettledDay(MON, 36, 4, stored), new SettledDay(MON.plusDays(1), 10, 5),
+                new SettledDay(MON.plusDays(2), 0, 0, null)));
+
+        List<HeroEventsResponse.XpDay> days = serviceAt(FRIDAY_EVENING).events(ID, 30).orElseThrow().xpDays();
+
+        assertThat(days.get(0).parts()).isEqualTo(new HeroEventsResponse.Parts(10, 3, 3, 10, 1.5, true, 36));
+        assertThat(days.get(0).parts().total()).isEqualTo(days.get(0).xp());
+        assertThat(days.get(1).parts()).isNull(); // seeded or settled before V12
+        assertThat(days.get(2).parts()).isNull(); // a day that gave nothing
+    }
+
+    @Test
+    void aWholeNumberMultiplierStoredAsAnIntegerStillReads() {
+        Map<String, Object> stored = Map.of("base", 10, "depth", 0, "variety", 0, "welcome", 0, "multiplier", 1,
+                "comeback", false, "total", 10);
+        heroes.insertDays(ID, List.of(new SettledDay(MON, 10, 1, stored)));
+
+        assertThat(serviceAt(FRIDAY_EVENING).events(ID, 30).orElseThrow().xpDays().get(0).parts().multiplier())
+                .isEqualTo(1.0);
     }
 
     @Test
@@ -204,7 +288,7 @@ class HeroQueryServiceTest {
 
         HeroEventsResponse oneDay = serviceAt(FRIDAY_EVENING).events(ID, 1).orElseThrow();
 
-        assertThat(oneDay.xpDays()).containsExactly(new HeroEventsResponse.XpDay(MON.plusDays(3), 10, 1));
+        assertThat(oneDay.xpDays()).containsExactly(new HeroEventsResponse.XpDay(MON.plusDays(3), 10, 1, null));
         assertThat(oneDay.events()).isEmpty();
     }
 }

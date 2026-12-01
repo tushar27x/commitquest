@@ -88,7 +88,7 @@ describe("recentLog", () => {
 
   it("puts an event before that day's XP line", () => {
     const log = recentLog(
-      { events: [{ type: "LEVEL_UP", on_date: "2026-10-15", details: { from: 7, to: 8 } }], xp_days: [{ on_date: "2026-10-15", xp: 10, streak: 2 }] },
+      { events: [{ type: "LEVEL_UP", on_date: "2026-10-15", details: { from: 7, to: 8 } }], xp_days: [{ on_date: "2026-10-15", xp: 10, streak: 2, parts: null }] },
       "2026-10-16",
     );
     expect(log.map((e) => e.text)).toEqual(["Reached LV 8!", "+10 XP. Streak 2."]);
@@ -103,7 +103,7 @@ describe("recentLog", () => {
           { type: "XP_BONUS", on_date: "2026-10-15", details: {} },
           { type: "FUTURE_EVENT", on_date: "2026-10-15", details: {} } as unknown as HeroEvent,
         ],
-        xp_days: [{ on_date: "2026-10-15", xp: 10, streak: 3 }],
+        xp_days: [{ on_date: "2026-10-15", xp: 10, streak: 3, parts: null }],
       },
       "2026-10-16",
       5,
@@ -126,9 +126,9 @@ describe("recentLog", () => {
           { type: "RESTED", on_date: "2026-10-15", details: {} },
         ],
         xp_days: [
-          { on_date: "2026-10-13", xp: 10, streak: 2 },
-          { on_date: "2026-10-14", xp: 0, streak: 0 },
-          { on_date: "2026-10-15", xp: 0, streak: 0 },
+          { on_date: "2026-10-13", xp: 10, streak: 2, parts: null },
+          { on_date: "2026-10-14", xp: 0, streak: 0, parts: null },
+          { on_date: "2026-10-15", xp: 0, streak: 0, parts: null },
         ],
       },
       "2026-10-16",
@@ -148,7 +148,7 @@ describe("recentLog", () => {
           { type: "LEVEL_UP", on_date: "2026-10-15", details: { from: 7, to: 8 } },
           { type: "LIFE_GAINED", on_date: "2026-10-15", details: { lives: 3, streak: 3 } },
         ],
-        xp_days: [{ on_date: "2026-10-15", xp: 10, streak: 3 }],
+        xp_days: [{ on_date: "2026-10-15", xp: 10, streak: 3, parts: null }],
       },
       "2026-10-16",
     );

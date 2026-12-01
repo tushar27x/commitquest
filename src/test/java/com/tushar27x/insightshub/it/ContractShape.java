@@ -30,6 +30,8 @@ final class ContractShape {
             "SUNDAY");
     static final Set<String> EVENT_TYPES = Set.of("LIFE_LOST", "LIFE_GAINED", "LEVEL_UP", "LEVEL_DOWN", "FAINTED",
             "RESTED", "CLASS_CHANGED", "XP_BONUS");
+    static final Set<String> ONE_TIME_AWARDS = Set.of("ARENA_ON", "ALERTS_ON", "CLASS_CONFIRMED", "REST_DAYS_SET",
+            "FIRST_MERGED_PR", "FIRST_REVIEW");
     static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     /** ISO-8601 UTC, as the contract says for every Instant. */
     static final Pattern INSTANT = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z");

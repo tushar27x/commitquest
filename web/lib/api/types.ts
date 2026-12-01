@@ -190,7 +190,13 @@ export interface Hero {
   last_evaluated_on: LocalDate;
   /** GitHub rejected the stored token: the hero job skips this hero until the next login. */
   needs_reauth: boolean;
+  /** The one-time XP awards already paid, in `ONE_TIME_AWARDS` order. Stays listed after the setting is turned off; recurring bonuses are never listed. */
+  claimed_awards: OneTimeAward[];
 }
+
+/** The one-time XP awards (spec 001) and what each pays: 40, 20, 15, 10, 25, 25. */
+export const ONE_TIME_AWARDS = ["ARENA_ON", "ALERTS_ON", "CLASS_CONFIRMED", "REST_DAYS_SET", "FIRST_MERGED_PR", "FIRST_REVIEW"] as const;
+export type OneTimeAward = (typeof ONE_TIME_AWARDS)[number];
 
 // GET /api/user/hero/events?days=30
 
@@ -218,8 +224,27 @@ export interface HeroEventDetails {
 
 export interface XpDay {
   on_date: LocalDate;
+  /** The daily XP only; bonuses and awards are `XP_BONUS` events. */
   xp: number;
   streak: number;
+  /** How `xp` was made up. Null for a day that gave nothing, a day seeded at first login and a day settled before spec 002. */
+  parts: XpParts | null;
+}
+
+export interface XpParts {
+  /** 10 for any contribution. */
+  base: number;
+  /** 0, 3, 6 or 10 by the day's contribution count. */
+  depth: number;
+  /** +3 per kind beyond the first, at most 9. */
+  variety: number;
+  /** +10 on a new user's first 7 active days, added after the cap. */
+  welcome: number;
+  /** The streak multiplier that applied, 1 to 2 (1.5 when the comeback was the one used). */
+  multiplier: number;
+  comeback: boolean;
+  /** Equals `xp`. */
+  total: number;
 }
 
 export interface HeroEvents {

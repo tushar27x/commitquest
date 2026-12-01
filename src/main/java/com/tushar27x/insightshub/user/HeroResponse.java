@@ -36,7 +36,11 @@ public record HeroResponse(
         @JsonProperty("class") HeroClass heroClass,
         LocalDate lastEvaluatedOn,
         @Schema(description = "GitHub rejected the stored token: the hero job skips this hero until the next login")
-        boolean needsReauth) {
+        boolean needsReauth,
+        @Schema(description = "The one-time XP awards already paid (ARENA_ON, ALERTS_ON, CLASS_CONFIRMED, REST_DAYS_SET, "
+                + "FIRST_MERGED_PR, FIRST_REVIEW), in that order. An award stays listed after its setting is turned off. "
+                + "Recurring bonuses are never listed")
+        List<String> claimedAwards) {
 
     /** @param dayEndsAt the next local midnight, for the countdown */
     @Schema(name = "HeroToday")
