@@ -32,8 +32,8 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## Final task · Index and PR
 
-- [ ] `./mvnw verify` passes (Docker running)
-- [ ] `cd web && npm run lint && npm test && npm run build` passes; `npm run test:mock` in `e2e/` still loads the fixtures
-- [ ] `AGENTS.md` index updated: the `GET /api/user/hero` and `/hero/events` lines mention `claimed_awards` and `xp_days[].parts`; "Last indexed" line extended for spec 003
-- [ ] `spec.md` status set to `Implemented`
-- [ ] PR from `spec/003-hero-ui-data` using `.github/pull_request_template.md`: criteria with evidence, commands and results, the contract diff, the #89 mapping table; no merge
+- [x] `./mvnw verify` passes (Docker running)
+- [x] `cd web && npm run lint && npm test && npm run build` passes; `npm run test:mock` in `e2e/` still loads the fixtures
+- [x] `AGENTS.md` index updated: the `GET /api/user/hero` and `/hero/events` lines mention `claimed_awards` and `xp_days[].parts`; "Last indexed" line extended for spec 003
+- [x] `spec.md` status set to `Implemented`
+- [x] PR from `spec/003-hero-ui-data` using `.github/pull_request_template.md`: criteria with evidence, commands and results, the contract diff, the #89 mapping table; no merge

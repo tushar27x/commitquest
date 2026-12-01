@@ -1,6 +1,6 @@
 # 003 · Hero API data for the gear and level-up UI
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `spec/003-hero-ui-data`
 - **Date:** 2026-12-01
 - **Issues:** #95 (XP breakdown and unclaimed boosts: the data half), #89 (test matrix audit). Umbrella #80.
