@@ -68,7 +68,7 @@ class HeroClassServiceTest {
     private final InMemoryXpAwardsRepository ledger = new InMemoryXpAwardsRepository();
     private final HeroClassService service = new HeroClassService(usersRepository, insightsRepository, heroes,
             new HeroWriter(heroes, usersRepository, new InMemoryXpAwardsRepository()),
-            new HeroQueryService(usersRepository, insightsRepository, heroes, activity, properties, clock),
+            new HeroQueryService(usersRepository, insightsRepository, heroes, activity, new InMemoryXpAwardsRepository(), properties, clock),
             syncService, properties, awards(), clock);
     private Users user;
 
@@ -158,7 +158,7 @@ class HeroClassServiceTest {
         Clock late = Clock.fixed(Instant.parse("2026-10-16T20:00:00Z"), ZoneOffset.UTC);
         HeroClassService lateService = new HeroClassService(usersRepository, insightsRepository, heroes,
                 new HeroWriter(heroes, usersRepository, new InMemoryXpAwardsRepository()),
-                new HeroQueryService(usersRepository, insightsRepository, heroes, activity, properties, late),
+                new HeroQueryService(usersRepository, insightsRepository, heroes, activity, new InMemoryXpAwardsRepository(), properties, late),
                 syncService, properties, awards(), late);
 
         lateService.change(ID, ROGUE);

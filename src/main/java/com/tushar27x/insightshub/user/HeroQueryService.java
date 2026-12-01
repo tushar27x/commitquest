@@ -11,6 +11,7 @@ import com.tushar27x.insightshub.hero.HeroService;
 import com.tushar27x.insightshub.hero.HeroState;
 import com.tushar27x.insightshub.hero.HeroView;
 import com.tushar27x.insightshub.hero.HeroView.ClassView;
+import com.tushar27x.insightshub.hero.XpAwards;
 import com.tushar27x.insightshub.hero.Mood;
 import com.tushar27x.insightshub.hero.RestDays;
 import com.tushar27x.insightshub.repository.DailyContributionsRepository;
@@ -18,6 +19,7 @@ import com.tushar27x.insightshub.repository.DailyContributionsRepository.DayCoun
 import com.tushar27x.insightshub.repository.HeroRepository;
 import com.tushar27x.insightshub.repository.InsightsRepository;
 import com.tushar27x.insightshub.repository.UsersRepository;
+import com.tushar27x.insightshub.repository.XpAwardsRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,16 +49,18 @@ public class HeroQueryService {
     private final InsightsRepository insightsRepository;
     private final HeroRepository heroes;
     private final DailyContributionsRepository activity;
+    private final XpAwardsRepository awards;
     private final HeroProperties properties;
     private final Clock clock;
 
     public HeroQueryService(UsersRepository usersRepository, InsightsRepository insightsRepository,
-                            HeroRepository heroes, DailyContributionsRepository activity, HeroProperties properties,
-                            Clock clock) {
+                            HeroRepository heroes, DailyContributionsRepository activity, XpAwardsRepository awards,
+                            HeroProperties properties, Clock clock) {
         this.usersRepository = usersRepository;
         this.insightsRepository = insightsRepository;
         this.heroes = heroes;
         this.activity = activity;
+        this.awards = awards;
         this.properties = properties;
         this.clock = clock;
     }
@@ -113,7 +117,8 @@ public class HeroQueryService {
                 new HeroResponse.HeroClass(classView.chosen(), classView.current(), classView.scored(),
                         classView.qualified(), classView.canSwitchAt()),
                 state.lastEvaluatedOn(),
-                user.isNeedsReauth()));
+                user.isNeedsReauth(),
+                XpAwards.claimed(awards.findTypes(userId))));
     }
 
     /**

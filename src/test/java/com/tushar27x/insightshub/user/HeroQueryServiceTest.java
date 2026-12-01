@@ -8,6 +8,7 @@ import com.tushar27x.insightshub.hero.HeroEventType;
 import com.tushar27x.insightshub.hero.HeroProperties;
 import com.tushar27x.insightshub.hero.HeroState;
 import com.tushar27x.insightshub.hero.InMemoryHeroRepository;
+import com.tushar27x.insightshub.hero.InMemoryXpAwardsRepository;
 import com.tushar27x.insightshub.hero.Mood;
 import com.tushar27x.insightshub.hero.RestDays;
 import com.tushar27x.insightshub.hero.WeekStatus;
@@ -55,6 +56,7 @@ class HeroQueryServiceTest {
     private final InsightsRepository insightsRepository = mock(InsightsRepository.class);
     private final DailyContributionsRepository activity = mock(DailyContributionsRepository.class);
     private final InMemoryHeroRepository heroes = new InMemoryHeroRepository();
+    private final InMemoryXpAwardsRepository awards = new InMemoryXpAwardsRepository();
     private final Map<LocalDate, DayCounts> stored = new TreeMap<>();
     private Users user;
 
@@ -76,13 +78,17 @@ class HeroQueryServiceTest {
         stored.put(MON, new DayCounts(5, 0));
         stored.put(MON.plusDays(1), new DayCounts(2, 0));
         stored.put(MON.plusDays(3), new DayCounts(0, 1));
+        // paid on Monday (the Arena) and Tuesday (a class pick); a weekly bonus sits in the same ledger
+        awards.insert(ID, "CLASS_CONFIRMED", 15, FRIDAY_EVENING);
+        awards.insert(ID, "ARENA_ON", 40, FRIDAY_EVENING);
+        awards.insert(ID, "weekly:2026-W41", 20, FRIDAY_EVENING);
         heroes.states.put(ID, new HeroState(7, 39, 2, 1, MON.plusDays(3)));
         heroes.insertEvents(ID, List.of(new HeroEvent(HeroEventType.LIFE_LOST, MON.plusDays(2),
                 Map.of("lives", 2, "reason", "NO_ACTIVITY"))));
     }
 
     private HeroQueryService serviceAt(Instant now) {
-        return new HeroQueryService(usersRepository, insightsRepository, heroes, activity,
+        return new HeroQueryService(usersRepository, insightsRepository, heroes, activity, awards,
                 new HeroProperties(4, 40, Duration.ofDays(7)), Clock.fixed(now, ZoneOffset.UTC));
     }
 
@@ -91,6 +97,21 @@ class HeroQueryServiceTest {
         HeroResponse expected = json.readValue(Fixtures.read("hero.json"), HeroResponse.class);
 
         assertThat(serviceAt(FRIDAY_EVENING).hero(ID)).contains(expected);
+    }
+
+    @Test
+    void claimedAwardsListsTheOneTimeAwardsInOrderWithoutRecurringKeys() {
+        assertThat(serviceAt(FRIDAY_EVENING).hero(ID).orElseThrow().claimedAwards())
+                .containsExactly("ARENA_ON", "CLASS_CONFIRMED");
+    }
+
+    @Test
+    void aHeroWithNoAwardsHasAnEmptyListNotNull() {
+        InMemoryXpAwardsRepository none = new InMemoryXpAwardsRepository();
+        HeroQueryService service = new HeroQueryService(usersRepository, insightsRepository, heroes, activity, none,
+                new HeroProperties(4, 40, Duration.ofDays(7)), Clock.fixed(FRIDAY_EVENING, ZoneOffset.UTC));
+
+        assertThat(service.hero(ID).orElseThrow().claimedAwards()).isEmpty();
     }
 
     @Test

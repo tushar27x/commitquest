@@ -18,8 +18,8 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T3 · `claimed_awards` on `GET /hero` (tests first)
 
-- [ ] **Goal:** `HeroQueryService` reads the ledger, keeps the six one-time types in enum order and drops recurring keys; `HeroResponse` has the new field; callers and test constructors updated.
-- **Files:** `user/HeroResponse.java`, `user/HeroQueryService.java`, `src/test/java/com/tushar27x/insightshub/user/HeroQueryServiceTest.java`, `HeroClassServiceTest.java` (constructor), `it/HeroAwardIT.java`
+- [x] **Goal:** `HeroQueryService` reads the ledger, keeps the six one-time types in enum order and drops recurring keys; `HeroResponse` has the new field; callers and test constructors updated.
+- **Files:** `user/HeroResponse.java`, `user/HeroQueryService.java`, `src/test/java/com/tushar27x/insightshub/user/HeroQueryServiceTest.java`, `HeroClassServiceTest.java` (constructor), `hero/XpAwards.java` (`claimed`), `hero.json` in both fixture folders (needed to keep the fixture-story test green); the `HeroAwardIT` assertion moves to T4 with the other contract checks
 - **Check:** `./mvnw -q test -Dtest='HeroQueryServiceTest,HeroClassServiceTest'`
 - **Covers:** AC3
 

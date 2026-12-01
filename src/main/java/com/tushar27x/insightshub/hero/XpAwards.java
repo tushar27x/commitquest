@@ -69,4 +69,18 @@ public final class XpAwards {
         }
         return List.copyOf(due);
     }
+
+    /**
+     * The one-time awards among the ledger's types, in declaration order. The ledger also holds period-keyed
+     * recurring bonuses ({@code weekly:2026-W48}); they are not awards and are left out.
+     */
+    public static List<String> claimed(Set<String> ledgerTypes) {
+        List<String> claimed = new ArrayList<>();
+        for (Award award : Award.values()) {
+            if (ledgerTypes.contains(award.name())) {
+                claimed.add(award.name());
+            }
+        }
+        return claimed;
+    }
 }
