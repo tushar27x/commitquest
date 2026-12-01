@@ -3,9 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  ARCHETYPES, BASE_MOODS, HERO_EVENT_TYPES, LEADERBOARD_MAX_SIZE, MOODS, NOT_IN_ARENA_TITLE, TIERS, WEEK_STATUSES, WEEKDAYS,
+  ARCHETYPES, BASE_MOODS, HERO_EVENT_TYPES, LEADERBOARD_MAX_SIZE, MOODS, NOT_IN_ARENA_TITLE, ONE_TIME_AWARDS, TIERS, WEEK_STATUSES, WEEKDAYS,
   type Hero, type HeroEvent, type HeroEventDetails, type HeroEventType, type HeroEvents, type Insights, type Leaderboard,
-  PRIVATE_ACCESS, PRIVATE_LOCKED_TITLE, type Preferences, type ProblemDetail, type Rank,
+  PRIVATE_ACCESS, PRIVATE_LOCKED_TITLE, type Preferences, type ProblemDetail, type Rank, type XpDay, type XpParts,
 } from "./types";
 
 const DOCS = join(__dirname, "../../../docs/api/fixtures");
@@ -18,6 +18,7 @@ type Shape<T> = { [K in keyof T]-?: Check };
 const ok = (cond: boolean, path: string, what: string) => (cond ? [] : [`${path}: expected ${what}`]);
 const int: Check = (v, p) => ok(Number.isInteger(v), p, "integer");
 const str: Check = (v, p) => ok(typeof v === "string", p, "string");
+const num: Check = (v, p) => ok(typeof v === "number" && Number.isFinite(v), p, "number");
 const bool: Check = (v, p) => ok(typeof v === "boolean", p, "boolean");
 const date: Check = (v, p) => ok(typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v), p, "YYYY-MM-DD");
 const instant: Check = (v, p) => ok(typeof v === "string" && /Z$/.test(v) && !isNaN(Date.parse(v)), p, "UTC instant");
@@ -69,6 +70,7 @@ const hero = obj<Hero>({
   }),
   last_evaluated_on: date,
   needs_reauth: bool,
+  claimed_awards: array(oneOf(ONE_TIME_AWARDS)),
 });
 
 // One `details` shape per event type: a type missing here, or in HeroEventDetails, fails to compile.
@@ -91,7 +93,10 @@ const heroEvent: Check = (v, p) => {
 
 const heroEvents = obj<HeroEvents>({
   events: array(heroEvent),
-  xp_days: array(obj({ on_date: date, xp: int, streak: int })),
+  xp_days: array(obj<XpDay>({
+    on_date: date, xp: int, streak: int,
+    parts: nullable(obj<XpParts>({ base: int, depth: int, variety: int, welcome: int, multiplier: num, comeback: bool, total: int })),
+  })),
 });
 
 const preferences = obj<Preferences>({
@@ -209,6 +214,7 @@ describe("fixtures", () => {
       const types = byDay.get(x.on_date)!;
       const prev = xp_days[i - 1]?.streak;
       check(x.xp >= 0, `${x.on_date}: xp ${x.xp} is negative`);
+      check(x.parts === null ? x.xp === 0 || i === 0 : x.parts.total === x.xp, `${x.on_date}: parts must add up to xp (null only for 0 XP or the seeded first day)`);
       if (x.xp > 0) {
         check(prev === undefined || x.streak === prev + 1, `${x.on_date}: active day must add 1 to the streak`);
         check(!types.includes("RESTED") && !types.includes("LIFE_LOST"), `${x.on_date}: active day with RESTED/LIFE_LOST`);

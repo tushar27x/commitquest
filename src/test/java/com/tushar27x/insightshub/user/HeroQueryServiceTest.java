@@ -214,9 +214,41 @@ class HeroQueryServiceTest {
         expected.events().forEach(event -> heroes.insertEvents(ID,
                 List.of(new HeroEvent(event.type(), event.onDate(), event.details()))));
         heroes.insertDays(ID, expected.xpDays().stream()
-                .map(day -> new SettledDay(day.onDate(), day.xp(), day.streak())).toList());
+                .map(day -> new SettledDay(day.onDate(), day.xp(), day.streak(), storedParts(day.parts()))).toList());
 
         assertThat(serviceAt(FRIDAY_EVENING).events(ID, 30)).contains(expected);
+    }
+
+    /** What {@code HeroWriter.partsOf} stores for a day. */
+    private static Map<String, Object> storedParts(HeroEventsResponse.Parts parts) {
+        if (parts == null) {
+            return null;
+        }
+        Map<String, Object> map = new java.util.LinkedHashMap<>();
+        map.put("base", parts.base());
+        map.put("depth", parts.depth());
+        map.put("variety", parts.variety());
+        map.put("welcome", parts.welcome());
+        map.put("multiplier", parts.multiplier());
+        map.put("comeback", parts.comeback());
+        map.put("total", parts.total());
+        return map;
+    }
+
+    @Test
+    void theFixtureBreakdownsAddUpToTheirDay() {
+        HeroEventsResponse fixture = json.readValue(Fixtures.read("hero-events.json"), HeroEventsResponse.class);
+
+        assertThat(fixture.xpDays()).anySatisfy(day -> assertThat(day.parts()).isNull()); // the nullable shape
+        assertThat(fixture.xpDays()).anySatisfy(day -> assertThat(day.parts()).isNotNull());
+        fixture.xpDays().stream().filter(day -> day.parts() != null).forEach(day -> {
+            HeroEventsResponse.Parts p = day.parts();
+            int raw = Math.min(30, p.base() + p.depth() + p.variety()) + p.welcome();
+            assertThat(p.total()).as(day.onDate().toString()).isEqualTo(day.xp());
+            assertThat((int) Math.floor(raw * p.multiplier() + 1e-9)).as(day.onDate().toString()).isEqualTo(day.xp());
+        });
+        fixture.xpDays().stream().filter(day -> day.xp() == 0)
+                .forEach(day -> assertThat(day.parts()).as(day.onDate().toString()).isNull());
     }
 
     @Test

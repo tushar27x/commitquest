@@ -25,7 +25,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T4 · Contract, fixtures and types
 
-- [ ] **Goal:** the contract text, `hero.json` and `hero-events.json` in both fixture folders (events from the replayed story, reviewed against the rules), `hero-variants.json` if it lists hero shapes, `web/lib/api/types.ts` (`XpParts`, `OneTimeAward`, the two fields), and the contract tests.
+- [x] **Goal:** the contract text, `hero.json` and `hero-events.json` in both fixture folders (events from the replayed story, reviewed against the rules), `hero-variants.json` if it lists hero shapes, `web/lib/api/types.ts` (`XpParts`, `OneTimeAward`, the two fields), and the contract tests.
 - **Files:** `docs/api/contract.md`, `docs/api/fixtures/hero.json`, `docs/api/fixtures/hero-events.json`, `web/public/fixtures/` (same two), `web/lib/api/types.ts`, `src/test/java/com/tushar27x/insightshub/user/HeroApiTest.java`, `src/test/java/com/tushar27x/insightshub/it/ApiContractIT.java`, `src/test/java/com/tushar27x/insightshub/config/OpenApiDocsTest.java`
 - **Check:** `./mvnw -q test -Dtest='HeroQueryServiceTest,HeroApiTest,OpenApiDocsTest'` then `cd web && npm run lint && npm test`
 - **Covers:** AC4, AC5

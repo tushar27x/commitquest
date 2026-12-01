@@ -6,6 +6,7 @@ import com.tushar27x.insightshub.hero.HeroEventType;
 import com.tushar27x.insightshub.hero.HeroService;
 import com.tushar27x.insightshub.hero.HeroState;
 import com.tushar27x.insightshub.hero.HeroWriter;
+import com.tushar27x.insightshub.hero.XpAwards;
 import com.tushar27x.insightshub.hero.HeroWriter.AwardResult;
 import com.tushar27x.insightshub.hero.HeroWriter.HeroMovedException;
 import com.tushar27x.insightshub.hero.XpAwards.Award;
@@ -220,6 +221,9 @@ class HeroAwardIT {
         preferences.update(USER, on);
 
         assertThat(ledger.findTypes(USER)).containsExactlyInAnyOrder("ARENA_ON", "ALERTS_ON");
+        // what GET /hero lists: the awards stay claimed with the settings off, and a recurring key is not one
+        ledger.insert(USER, "weekly:2026-W41", 20, NOW);
+        assertThat(XpAwards.claimed(ledger.findTypes(USER))).containsExactly("ARENA_ON", "ALERTS_ON");
         // 40 + 20 = 60 XP in all: level 4 (level 3 costs 51) with 9 over
         assertThat(heroes.findState(USER)).hasValueSatisfying(s -> {
             assertThat(s.level()).isEqualTo(4);

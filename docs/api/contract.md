@@ -99,14 +99,16 @@ Returns 200 with `fixtures/hero.json`. Before the first sync, 404 (the hero is c
 | `class` | object | `{chosen: CLASS\|null, current: CLASS, scored: CLASS, qualified: CLASS[], can_switch_at: Instant\|null}`. `current = chosen ?? scored`. `can_switch_at` is null when switching is allowed now |
 | `last_evaluated_on` | date | The last day the hero job settled |
 | `needs_reauth` | bool | GitHub rejected the stored token (a 401 on a sync or the hero job), so the hero job skips this hero: nothing is settled, no heart is lost, until the user logs in again. The UI shows the "Reconnect GitHub" banner whenever it is true, on load, without waiting for a SAVE to return 409 |
+| `claimed_awards` | string[] | The one-time XP awards already paid to the user (spec 003): any of `ARENA_ON`, `ALERTS_ON`, `CLASS_CONFIRMED`, `REST_DAYS_SET`, `FIRST_MERGED_PR`, `FIRST_REVIEW` (paying 40, 20, 15, 10, 25, 25), always in that order, `[]` for none. An award stays listed after its setting is turned off again (it is paid once, ever). Recurring bonuses (`WEEKLY`, `MONTHLY`, `STREAK_n`) are never listed. The UI shows "+N XP, one time" on a setting while its award is not in the list |
 
 ### `GET /api/user/hero/events?days=30` (JWT)
-Returns 200 with `fixtures/hero-events.json`: `{ events: [{type, on_date, details}], xp_days: [{on_date, xp, streak}] }`, newest last.
+Returns 200 with `fixtures/hero-events.json`: `{ events: [{type, on_date, details}], xp_days: [{on_date, xp, streak, parts}] }`, newest last.
 
 - Event types: `LIFE_LOST LIFE_GAINED LEVEL_UP LEVEL_DOWN FAINTED RESTED CLASS_CHANGED XP_BONUS`. Clients must render a type they do not know as a generic line (new types are additive).
 - `days` is between 1 and 90, default 30. The window is `today − days … today` in the user's zone (30 on Friday 16 Oct → 16 Sep … 16 Oct). Outside 1–90 → validation 400 with `errors[{field: "days"}]`; not a number → Spring's own 400.
 - 404 before the first sync, like `GET /hero`.
 - `xp_days` has **one row per settled day** in the window, oldest first, up to `last_evaluated_on`. `xp` is the daily XP that day gave (an integer, 0 for a day that gave none; **bonuses and awards are not included**), and `streak` is the streak after it. Inactive days have `xp: 0, streak: 0`; rest days have `xp: 0` and keep the paused streak. Days before sign-up (seeded on first login) have no rows.
+- `xp_days[].parts` (spec 003) says how `xp` was made up: `{base, depth, variety, welcome, multiplier, comeback, total}`. `base` is 10, `depth` 0, 3, 6 or 10, `variety` 0 to 9, `welcome` 10 on one of a new user's first 7 active days (added after the cap of 30 on `base + depth + variety`) else 0, `multiplier` the streak multiplier that applied (1 to 2, a decimal; 1.5 when the comeback was the one used, flagged by `comeback`), and `total` equals `xp`. `parts` is `null` for a day that gave no XP, a day seeded at the first login (flat 10 XP) and a day settled before spec 002; show only `xp` for those.
 - `events` are newest last. Each 0-XP day has a `RESTED` or `LIFE_LOST` event. On one day the order is `LEVEL_UP` before `LIFE_GAINED`, and `LIFE_LOST` before `LEVEL_DOWN` or `FAINTED`.
 
 | Event | `details` |
