@@ -70,7 +70,7 @@ class ApiContractIT {
     static final Set<String> MOODS = Set.of("HAPPY", "OKAY", "WEAK", "HUNGRY", "SLEEPING", "LEVEL_UP", "FAINTED");
     static final Set<String> BASE_MOODS = Set.of("HAPPY", "OKAY", "WEAK");
     static final Set<String> TIERS = Set.of("CAMPFIRE", "VILLAGE", "KEEP", "CITADEL");
-    static final Set<String> WEEK_STATUSES = Set.of("active", "missed", "rest", "today", "future");
+    static final Set<String> WEEK_STATUSES = Set.of("active", "missed", "pending", "rest", "today", "future");
     static final Set<String> PROBLEM_KEYS = Set.of("type", "title", "status", "detail", "instance");
     static final Pattern AVATAR_URL = Pattern.compile("https://avatars\\.githubusercontent\\.com/u/\\d+\\?v=4");
 

@@ -7,11 +7,13 @@ import type { Hero, HeroEvents } from "./api/types";
 import {
   activeDaysToHeart,
   dayLabel,
+  daysWaiting,
   faintLabel,
   heartsAtStake,
   isRestDay,
   recentLog,
   timeLeft,
+  waitingText,
   weekCells,
   weekdayOf,
   xpToLevel,
@@ -72,6 +74,51 @@ describe("weekCells", () => {
     expect(weekCells(restAndActive).find((c) => c.isToday)).toMatchObject({ status: "active", mark: "+" });
     expect(weekCells(restAndActive).find((c) => c.isToday)?.label).toContain("quest done today");
     expect(weekCells(variant("sleeping")).find((c) => c.isToday)).toMatchObject({ status: "rest", mark: "Z" });
+  });
+});
+
+describe("pending days", () => {
+  it("marks a day not settled yet with … and never says a heart was lost", () => {
+    const cells = weekCells(variant("pending_days"));
+    expect(cells.map((c) => c.mark)).toEqual(["+", "+", "-1", "…", "?", "", "Z"]);
+    expect(cells[3]).toMatchObject({ status: "pending" });
+    expect(cells[3].label).toBe("Thursday: waiting to be settled, no heart taken yet");
+    expect(cells[3].label).not.toContain("lost a heart");
+    expect(cells[2].label).toContain("lost a heart");
+  });
+});
+
+describe("daysWaiting", () => {
+  const at = (last: string, today: string) => daysWaiting({ ...hero, last_evaluated_on: last, today: { ...hero.today, date: today } });
+
+  it("is empty when every past day is settled", () => {
+    expect(at("2026-10-15", "2026-10-16")).toEqual([]);
+  });
+
+  it("lists the days after the last settled one, up to yesterday", () => {
+    expect(at("2026-10-14", "2026-10-16")).toEqual(["2026-10-15"]);
+    expect(at("2026-10-12", "2026-10-16")).toEqual(["2026-10-13", "2026-10-14", "2026-10-15"]);
+  });
+
+  it("crosses a month end", () => {
+    expect(at("2026-09-29", "2026-10-02")).toEqual(["2026-09-30", "2026-10-01"]);
+  });
+
+  it("reads the paused fixture: two days wait", () => {
+    expect(daysWaiting(variant("needs_reauth"))).toEqual(["2026-10-14", "2026-10-15"]);
+  });
+});
+
+describe("waitingText", () => {
+  it("says nothing without waiting days", () => {
+    expect(waitingText([])).toBeNull();
+  });
+
+  it("names the one day, or counts the days and gives the first", () => {
+    expect(waitingText(["2026-12-03"])).toBe("1 day is waiting to be settled (Thu 3 Dec). Reconnect and it is settled within the hour.");
+    expect(waitingText(["2026-12-03", "2026-12-04"])).toBe(
+      "2 days are waiting to be settled, since Thu 3 Dec. Reconnect and they are settled within the hour.",
+    );
   });
 });
 

@@ -58,10 +58,11 @@ export interface WeekCell {
   label: string;
 }
 
-const WEEK_MARK: Record<WeekStatus, string> = { active: "+", missed: "-1", today: "?", future: "", rest: "Z" };
+const WEEK_MARK: Record<WeekStatus, string> = { active: "+", missed: "-1", pending: "…", today: "?", future: "", rest: "Z" };
 const WEEK_LABEL: Record<WeekStatus, string> = {
   active: "active, XP earned",
   missed: "missed, lost a heart",
+  pending: "waiting to be settled, no heart taken yet",
   today: "today, quest still open",
   future: "upcoming",
   rest: "rest day",
@@ -86,6 +87,34 @@ export function weekCells(hero: Hero): WeekCell[] {
       label: `${name}${isToday ? " (today)" : ""}: ${isToday && shown === "active" ? "quest done today" : WEEK_LABEL[shown]}`,
     };
   });
+}
+
+/**
+ * The days after `last_evaluated_on` up to yesterday: the hero job has not settled them. Normally that is at most
+ * a few hours of yesterday; while the hero is paused (`needs_reauth`) it grows with every day.
+ */
+export function daysWaiting(hero: Hero): LocalDate[] {
+  const days: LocalDate[] = [];
+  const last = dayValue(hero.today.date) - DAY_MS;
+  for (let value = dayValue(hero.last_evaluated_on) + DAY_MS; value <= last; value += DAY_MS) {
+    days.push(new Date(value).toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+/** THU 3 DEC style, in sentence case: "Thu 3 Dec". */
+function shortDate(date: LocalDate): string {
+  const weekday = weekdayOf(date);
+  const d = new Date(dayValue(date));
+  const month = MONTHS[d.getUTCMonth()];
+  return `${weekday.charAt(0)}${weekday.slice(1, 3).toLowerCase()} ${d.getUTCDate()} ${month.charAt(0)}${month.slice(1).toLowerCase()}`;
+}
+
+/** The sentence for the Reconnect banner, or null when no day waits. */
+export function waitingText(waiting: LocalDate[]): string | null {
+  if (waiting.length === 0) return null;
+  if (waiting.length === 1) return `1 day is waiting to be settled (${shortDate(waiting[0])}). Reconnect and it is settled within the hour.`;
+  return `${waiting.length} days are waiting to be settled, since ${shortDate(waiting[0])}. Reconnect and they are settled within the hour.`;
 }
 
 // The RECENTLY log

@@ -109,7 +109,7 @@ public class HeroQueryService {
                 HeroView.tier(state.level()),
                 new HeroResponse.Today(today, todayCounts.active(), todayCounts.calendarCount(),
                         todayCounts.branchCommitCount(), today.plusDays(1).atStartOfDay(zone).toInstant()),
-                HeroView.week(today, active, restDay).stream()
+                HeroView.week(today, state.lastEvaluatedOn(), active, restDay).stream()
                         .map(day -> new HeroResponse.Day(day.date(), day.status()))
                         .toList(),
                 user.getTimezone(),

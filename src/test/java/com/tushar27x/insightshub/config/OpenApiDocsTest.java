@@ -241,7 +241,7 @@ class OpenApiDocsTest {
                 .containsExactly("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY");
         // @JsonValue: the week's statuses are lower case on the wire
         assertThat(texts(schema("HeroWeekDay").at("/properties/status/enum")))
-                .containsExactly("active", "missed", "rest", "today", "future");
+                .containsExactly("active", "missed", "pending", "rest", "today", "future");
         assertThat(texts(schema("HeroClass").at("/properties/current/enum"))).containsExactly(
                 "PALADIN", "BARBARIAN", "WIZARD", "ARTIFICER", "CLERIC", "BARD", "MONK", "ROGUE");
         assertThat(texts(schema("HeroClass").at("/properties/chosen/type"))).contains("null");
