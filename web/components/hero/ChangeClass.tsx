@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { RoadBlockedCard } from "@/components/game/StateCards";
-import { HeroSprite } from "@/components/art/HeroSprite";
+import { HeroArt } from "@/components/art/HeroArt";
 import { Portrait } from "@/components/art/Portrait";
 import { buttonClass } from "@/components/ui/pixel-button";
 import { Switch } from "@/components/ui/Switch";
@@ -93,7 +93,7 @@ function ChangeClassForm({ hero, insights }: { hero: Hero; insights: Insights })
 
   return (
     <div className="flex flex-col md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start md:gap-8">
-      <Preview archetype={shown} following={following} />
+      <Preview archetype={shown} level={hero.peak_level} following={following} />
 
       <div className="flex flex-col gap-4 px-3 pt-3.5 md:p-0">
         {cooling && <CooldownNote until={now + waitMs} waitMs={waitMs} timeZone={hero.timezone} />}
@@ -153,7 +153,7 @@ function ChangeClassForm({ hero, insights }: { hero: Hero; insights: Insights })
 }
 
 /** The picked class with its habit line. Phone: a 150 px band (×1 sprite); desktop: a panel (×2). */
-function Preview({ archetype, following }: { archetype: Archetype; following: boolean }) {
+function Preview({ archetype, level, following }: { archetype: Archetype; level: number; following: boolean }) {
   const accent = classAccent(archetype);
   const stage = `radial-gradient(ellipse 55% 45% at 50% 68%, ${classGlow(archetype, 23)}, transparent 70%), linear-gradient(#2a2540, #2a2540 76%, #1a1727 76%)`;
   return (
@@ -164,10 +164,10 @@ function Preview({ archetype, following }: { archetype: Archetype; following: bo
       style={{ ["--stage" as string]: stage }}
     >
       <div className="shrink-0 md:hidden">
-        <HeroSprite archetype={archetype} scale={1} label={`${className(archetype)} preview, animated`} className="mt-[22px]" />
+        <HeroArt archetype={archetype} level={level} scale={1} label={`${className(archetype)} preview, animated`} className="mt-[22px]" />
       </div>
       <div className="hidden h-[288px] w-full shrink-0 justify-center overflow-hidden shadow-btn-flat md:flex" style={{ background: stage }}>
-        <HeroSprite archetype={archetype} scale={2} label={`${className(archetype)} preview, animated`} className="mt-auto mb-[22px]" />
+        <HeroArt archetype={archetype} level={level} scale={2} label={`${className(archetype)} preview, animated`} className="mt-auto mb-[22px]" />
       </div>
       <div className="flex min-w-0 flex-col gap-2 md:items-center md:text-center">
         {following && <span className="font-display text-[7px] leading-normal text-success md:text-[9px]">FOLLOWING TOP SCORE</span>}

@@ -26,6 +26,16 @@ export const UNLOCKS: readonly Unlock[] = [
   { level: 50, slot: "body" },
 ];
 
+/** The variant worn in each slot: 0 is the starter piece, each unlock of that slot adds one. */
+export type Gear = Record<Slot, number>;
+
+/** What a hero of this level wears. Pass the peak level (#81). */
+export function gearFor(level: number): Gear {
+  const gear: Gear = { head: 0, body: 0, back: 0, weapon: 0, trinket: 0 };
+  for (const unlock of UNLOCKS) if (level >= unlock.level) gear[unlock.slot] += 1;
+  return gear;
+}
+
 /** Item names per class, in the order of {@link UNLOCKS}. */
 const GEAR_NAMES: Record<Archetype, readonly string[]> = {
   PALADIN: [
@@ -149,6 +159,11 @@ const GEAR_NAMES: Record<Archetype, readonly string[]> = {
     "Shadowweave cloak, fades to mist",
   ],
 };
+
+/** Every unlock of a class with its item name, in level order. */
+export function gearItems(archetype: Archetype): Array<Unlock & { name: string }> {
+  return UNLOCKS.map((unlock, i) => ({ ...unlock, name: GEAR_NAMES[archetype][i] }));
+}
 
 /** XP from `level` to the next one: the backend's `HeroRules.xpForNext`. */
 function xpForNext(level: number): number {

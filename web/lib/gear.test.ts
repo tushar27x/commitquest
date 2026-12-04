@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ARCHETYPES, type Hero } from "./api/types";
 import heroFixture from "../public/fixtures/hero.json";
-import { UNLOCKS, nextUnlock } from "./gear";
+import { UNLOCKS, gearFor, gearItems, nextUnlock } from "./gear";
 
 const base = heroFixture as unknown as Hero;
 
@@ -65,5 +65,54 @@ describe("item names", () => {
     );
     expect(names.every(Boolean)).toBe(true);
     expect(new Set(names).size).toBe(UNLOCKS.length);
+  });
+});
+
+describe("gearFor", () => {
+  const stages: Array<[number, ReturnType<typeof gearFor>]> = [
+    [1, { head: 0, body: 0, back: 0, weapon: 0, trinket: 0 }],
+    [2, { head: 1, body: 0, back: 0, weapon: 0, trinket: 0 }],
+    [3, { head: 1, body: 1, back: 0, weapon: 0, trinket: 0 }],
+    [4, { head: 1, body: 1, back: 1, weapon: 0, trinket: 0 }],
+    [5, { head: 1, body: 1, back: 1, weapon: 1, trinket: 0 }],
+    [7, { head: 1, body: 1, back: 1, weapon: 1, trinket: 1 }],
+    [10, { head: 2, body: 1, back: 1, weapon: 1, trinket: 1 }],
+    [12, { head: 2, body: 2, back: 1, weapon: 1, trinket: 1 }],
+    [15, { head: 2, body: 2, back: 1, weapon: 2, trinket: 1 }],
+    [20, { head: 2, body: 2, back: 2, weapon: 2, trinket: 1 }],
+    [25, { head: 2, body: 2, back: 2, weapon: 2, trinket: 2 }],
+    [30, { head: 2, body: 2, back: 2, weapon: 3, trinket: 2 }],
+    [40, { head: 3, body: 2, back: 2, weapon: 3, trinket: 2 }],
+    [50, { head: 3, body: 3, back: 2, weapon: 3, trinket: 2 }],
+  ];
+
+  it.each(stages)("level %i", (level, gear) => {
+    expect(gearFor(level)).toEqual(gear);
+  });
+
+  it("changes exactly one slot at each unlock level", () => {
+    for (const unlock of UNLOCKS) {
+      const before = gearFor(unlock.level - 1);
+      const after = gearFor(unlock.level);
+      for (const slot of Object.keys(after) as Array<keyof typeof after>) {
+        expect(after[slot] - before[slot]).toBe(slot === unlock.slot ? 1 : 0);
+      }
+    }
+  });
+
+  it("holds between unlocks and above 50", () => {
+    expect(gearFor(6)).toEqual(gearFor(5));
+    expect(gearFor(49)).toEqual(gearFor(40));
+    expect(gearFor(80)).toEqual(gearFor(50));
+  });
+});
+
+describe("gearItems", () => {
+  it("names every unlock for every class", () => {
+    for (const archetype of ARCHETYPES) {
+      const items = gearItems(archetype);
+      expect(items.map((i) => i.level)).toEqual(UNLOCKS.map((u) => u.level));
+      for (const item of items) expect(item.name.length).toBeGreaterThan(2);
+    }
   });
 });

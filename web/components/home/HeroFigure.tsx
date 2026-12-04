@@ -1,3 +1,4 @@
+import { HeroArt } from "@/components/art/HeroArt";
 import { HeroSprite } from "@/components/art/HeroSprite";
 import type { Archetype, Mood } from "@/lib/api/types";
 
@@ -13,6 +14,8 @@ export interface HeroFigureProps {
   levelLabel: string;
   /** Speech bubble text when HUNGRY. */
   hungryText: string;
+  /** The peak level: with it the hero wears its gear (spec 005). Without it the PNG sprite is drawn. */
+  level?: number;
   /** Moves the bubble sideways, so it stays over the middle of the scene when the hero doesn't. */
   bubbleShift?: number;
 }
@@ -24,7 +27,7 @@ const BUBBLE = { 1: { left: 78, bottom: 130 }, 2: { left: 136, bottom: 218 } } a
 const LABEL_TOP = { 1: -18, 2: -10 } as const;
 
 /** A 96×128 × scale box, anchored by its parent; the extras overflow it. */
-export function HeroFigure({ archetype, mood, scale, levelLabel, hungryText, bubbleShift = 0 }: HeroFigureProps) {
+export function HeroFigure({ archetype, mood, scale, level, levelLabel, hungryText, bubbleShift = 0 }: HeroFigureProps) {
   const w = 96 * scale;
   const h = 128 * scale;
   const rays = RAYS[scale];
@@ -59,7 +62,7 @@ export function HeroFigure({ archetype, mood, scale, levelLabel, hungryText, bub
           </div>
         </>
       ) : (
-        <HeroSprite archetype={archetype} mood={mood} scale={scale} className="relative" />
+        <HeroArt archetype={archetype} mood={mood} level={level} scale={scale} className="relative" />
       )}
 
       {mood === "HUNGRY" && (
