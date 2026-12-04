@@ -4,7 +4,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T1 · `gearFor` from the unlock table
 
-- [ ] **Goal:** `gearFor(level)` in `lib/gear.ts`, derived from `UNLOCKS`; tests first.
+- [x] **Goal:** `gearFor(level)` in `lib/gear.ts`, derived from `UNLOCKS`; tests first.
 - **Files:** `web/lib/gear.test.ts`, `web/lib/gear.ts`
 - **Check:** `cd web && npm test`
 - **Covers:** AC1
