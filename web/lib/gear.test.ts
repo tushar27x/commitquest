@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ARCHETYPES, type Hero } from "./api/types";
 import heroFixture from "../public/fixtures/hero.json";
-import { UNLOCKS, gearFor, nextUnlock } from "./gear";
+import { UNLOCKS, gearFor, gearItems, nextUnlock } from "./gear";
 
 const base = heroFixture as unknown as Hero;
 
@@ -104,5 +104,15 @@ describe("gearFor", () => {
     expect(gearFor(6)).toEqual(gearFor(5));
     expect(gearFor(49)).toEqual(gearFor(40));
     expect(gearFor(80)).toEqual(gearFor(50));
+  });
+});
+
+describe("gearItems", () => {
+  it("names every unlock for every class", () => {
+    for (const archetype of ARCHETYPES) {
+      const items = gearItems(archetype);
+      expect(items.map((i) => i.level)).toEqual(UNLOCKS.map((u) => u.level));
+      for (const item of items) expect(item.name.length).toBeGreaterThan(2);
+    }
   });
 });

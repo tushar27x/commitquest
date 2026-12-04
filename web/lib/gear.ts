@@ -160,6 +160,11 @@ const GEAR_NAMES: Record<Archetype, readonly string[]> = {
   ],
 };
 
+/** Every unlock of a class with its item name, in level order. */
+export function gearItems(archetype: Archetype): Array<Unlock & { name: string }> {
+  return UNLOCKS.map((unlock, i) => ({ ...unlock, name: GEAR_NAMES[archetype][i] }));
+}
+
 /** XP from `level` to the next one: the backend's `HeroRules.xpForNext`. */
 function xpForNext(level: number): number {
   return 15 + 12 * level;

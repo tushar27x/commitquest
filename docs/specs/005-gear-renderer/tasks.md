@@ -50,7 +50,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T8 · Review page
 
-- [ ] **Goal:** `/dev/gear`: 8 classes x 14 stages with item names, mood switch.
+- [x] **Goal:** `/dev/gear`: 8 classes x 14 stages with item names, mood switch.
 - **Files:** `web/app/dev/gear/page.tsx`
 - **Check:** `cd web && npm run build`, then open `/dev/gear` at 375 and 1280 px and read the console
 - **Covers:** AC7
