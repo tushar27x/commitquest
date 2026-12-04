@@ -30,7 +30,7 @@ export function HeroScene({ hero, events, className = "" }: { hero: Hero; events
   const cls = hero.class.current;
   const name = cls.charAt(0) + cls.slice(1).toLowerCase();
   const levelLabel = hero.mood === "FAINTED" ? faintLabel(hero, events) : `LV ${hero.level}!`;
-  const figure = { archetype: cls, mood: hero.mood, levelLabel };
+  const figure = { archetype: cls, mood: hero.mood, level: hero.peak_level, levelLabel };
 
   return (
     <section aria-label="Your hero" className={`relative h-[292px] min-w-0 overflow-hidden bg-[#1a1636] md:h-[520px] md:shadow-px-drop ${className}`}>

@@ -57,7 +57,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T9 · Wire into Home, Hero and Change class
 
-- [ ] **Goal:** pass `peak_level` and use `HeroArt` on the three screens.
+- [x] **Goal:** pass `peak_level` and use `HeroArt` on the three screens.
 - **Files:** `web/components/home/{HeroFigure,HeroScene}.tsx`, `web/components/hero/{HeroSheet,ChangeClass}.tsx`
 - **Check:** `cd web && npm run lint && npm test && npm run build`, then look at `/home`, `/hero`, Change class (default, `?mock=fainted`, a hungry state, level below peak) at 375 and 1280 px
 - **Covers:** AC4, AC5, AC7, AC8

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react
 import { BackToLanding, MobileHeader } from "@/components/game/MobileHeader";
 import { Screen } from "@/components/game/Screen";
 import { Parchment } from "@/components/Parchment";
-import { HeroSprite } from "@/components/art/HeroSprite";
+import { HeroArt } from "@/components/art/HeroArt";
 import { Portrait } from "@/components/art/Portrait";
 import { NextItem } from "@/components/hero/NextItem";
 import { Arrow } from "@/components/ui/Arrow";
@@ -67,7 +67,7 @@ function HeroSheet() {
         {/* Phone: a stage with the name in its corner, the habit line below. */}
         <div className="flex flex-col gap-3.5 md:hidden">
           <div className="relative h-[288px] overflow-hidden shadow-px" style={{ background: stage(current) }}>
-            <HeroSprite archetype={current} scale={2} label={spriteLabel} className="absolute bottom-[22px] left-1/2 -ml-24" />
+            <HeroArt archetype={current} level={hero.peak_level} scale={2} label={spriteLabel} className="absolute bottom-[22px] left-1/2 -ml-24" />
             <p className="absolute top-3 left-3 font-display text-[18px] [text-shadow:3px_3px_0_var(--color-outline)]" style={{ color: classAccent(current) }}>
               {current}
             </p>
@@ -78,7 +78,7 @@ function HeroSheet() {
         {/* Desktop: the sprite at ×3, the name centred under it. */}
         <div className="hidden flex-col items-center gap-[22px] md:flex">
           <div className="relative h-[384px] w-[288px] shrink-0 overflow-hidden shadow-btn-flat" style={{ background: stage(current) }}>
-            <HeroSprite archetype={current} scale={3} label={spriteLabel} className="absolute bottom-0 left-0" />
+            <HeroArt archetype={current} level={hero.peak_level} scale={3} label={spriteLabel} className="absolute bottom-0 left-0" />
           </div>
           <div className="flex max-w-[440px] flex-col items-center gap-2.5 text-center">
             <span className="font-display text-[9px] text-muted-2">YOUR CLASS · SCORE {insights.archetype_scores[current] ?? 0}</span>
