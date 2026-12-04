@@ -11,33 +11,33 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T2 · Engine core and golden hashes
 
-- [ ] **Goal:** `Renderer`, palette, primitives, rig, moods table, outline, ground shadow, `desaturate`, heads and faces; `scripts/gen-hero-golden.mjs` that runs the artifact's code in Node and writes `golden.json`; no class drawn yet, so the test covers primitives only (a hand-checked frame of one shape).
+- [x] **Goal:** `Renderer`, palette, primitives, rig, moods table, outline, ground shadow, `desaturate`, heads and faces; `scripts/gen-hero-golden.mjs` that runs the artifact's code in Node and writes `golden.json`. *Note (2026-12-04): the port was generated mechanically from the artifact in one pass, so T2 to T6 landed in one commit: the engine, all 8 class files, the golden hashes and the parity and smoke tests. T3 to T6 are ticked with it; their checks ran on all 8 classes.*
 - **Files:** `web/lib/hero-canvas/{palette,engine,moods,render}.ts`, `web/lib/hero-canvas/engine.test.ts`, `web/scripts/gen-hero-golden.mjs`
 - **Check:** `cd web && npm test`
 - **Covers:** AC2 (groundwork)
 
 ## T3 · Paladin and Barbarian
 
-- [ ] **Goal:** `classes/paladin.ts`, `classes/barbarian.ts` with gear at all 14 stages; parity and smoke tests for these two classes.
+- [x] **Goal:** `classes/paladin.ts`, `classes/barbarian.ts` with gear at all 14 stages; parity and smoke tests for these two classes.
 - **Files:** `web/lib/hero-canvas/classes/{paladin,barbarian}.ts`, `web/lib/hero-canvas/{parity,render}.test.ts`, `golden.json`
 - **Check:** `cd web && npm test`
 - **Covers:** AC2, AC3
 
 ## T4 · Wizard and Artificer
 
-- [ ] Same as T3 for `classes/wizard.ts` and `classes/artificer.ts`.
+- [x] Same as T3 for `classes/wizard.ts` and `classes/artificer.ts`.
 - **Check:** `cd web && npm test`
 - **Covers:** AC2, AC3
 
 ## T5 · Cleric and Bard
 
-- [ ] Same as T3 for `classes/cleric.ts` and `classes/bard.ts`.
+- [x] Same as T3 for `classes/cleric.ts` and `classes/bard.ts`.
 - **Check:** `cd web && npm test`
 - **Covers:** AC2, AC3
 
 ## T6 · Monk and Rogue
 
-- [ ] Same as T3 for `classes/monk.ts` and `classes/rogue.ts`; the parity test now covers all 8 classes.
+- [x] Same as T3 for `classes/monk.ts` and `classes/rogue.ts`; the parity test now covers all 8 classes.
 - **Check:** `cd web && npm test`
 - **Covers:** AC2, AC3
 
