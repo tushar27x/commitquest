@@ -32,6 +32,6 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## Final task · Index and PR
 
-- [ ] `AGENTS.md` index: `WeekStatus` has `pending`; the hero job's warning names its heroes
-- [ ] `spec.md` status set to `Implemented`
-- [ ] Checks from the README run and listed in the PR (`./mvnw verify`, web lint, test, build)
+- [x] `AGENTS.md` index: `WeekStatus` has `pending`; the hero job's warning names its heroes
+- [x] `spec.md` status set to `Implemented`
+- [x] Checks from the README run and listed in the PR (`./mvnw verify`, web lint, test, build)

@@ -1,6 +1,6 @@
 # 006 · Pending days and a visible paused hero
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `spec/006-pending-days-and-paused-hero`
 - **Date:** 2026-12-04
 
@@ -26,14 +26,14 @@ So the user saw "2 missed days, 1 heart lost" and could not tell whether that wa
 
 ## Acceptance criteria
 
-- [ ] AC1: `HeroView.week` returns `pending` for a past day after `last_evaluated_on` that has no activity and is not a rest day; `missed` for such a day on or before `last_evaluated_on`; `active` for a past day with activity either side of `last_evaluated_on`; `rest` for an inactive rest day either side.
-- [ ] AC2: with the hero settled up to Wednesday and today Friday, a Thursday without activity is `pending`, and a Wednesday without activity is `missed`.
-- [ ] AC3: `GET /api/user/hero` returns `week[].status` that can be `pending`; the contract, the fixtures, `web/lib/api/types.ts` and the contract tests agree.
-- [ ] AC4: the strip draws `pending` with a mark and colour that differ from `missed`, and its accessible label never says "lost a heart".
-- [ ] AC5: the Reconnect banner shows the number of waiting days and the first date when the hero is paused and at least one past day is unsettled, and keeps its current text otherwise.
-- [ ] AC6: the hero job's skipped-hero warning lists the user ids and each one's oldest waiting day (a unit test on the message the job builds).
-- [ ] AC7: Home at 375 px and 1280 px, with a pending day and with the paused banner, has no overlap and no horizontal scroll.
-- [ ] AC8: `./mvnw verify` and `cd web && npm run lint && npm test && npm run build` pass.
+- [x] AC1: `HeroView.week` returns `pending` for a past day after `last_evaluated_on` that has no activity and is not a rest day; `missed` for such a day on or before `last_evaluated_on`; `active` for a past day with activity either side of `last_evaluated_on`; `rest` for an inactive rest day either side.
+- [x] AC2: with the hero settled up to Wednesday and today Friday, a Thursday without activity is `pending`, and a Wednesday without activity is `missed`.
+- [x] AC3: `GET /api/user/hero` returns `week[].status` that can be `pending`; the contract, the fixtures, `web/lib/api/types.ts` and the contract tests agree.
+- [x] AC4: the strip draws `pending` with a mark and colour that differ from `missed`, and its accessible label never says "lost a heart".
+- [x] AC5: the Reconnect banner shows the number of waiting days and the first date when the hero is paused and at least one past day is unsettled, and keeps its current text otherwise.
+- [x] AC6: the hero job's skipped-hero warning lists the user ids and each one's oldest waiting day (a unit test on the message the job builds).
+- [x] AC7: Home at 375 px and 1280 px, with a pending day and with the paused banner, has no overlap and no horizontal scroll.
+- [x] AC8: `./mvnw verify` and `cd web && npm run lint && npm test && npm run build` pass.
 
 ## Out of scope
 
