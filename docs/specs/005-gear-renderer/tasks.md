@@ -43,8 +43,8 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T7 · `HeroCanvas` and `HeroArt`
 
-- [ ] **Goal:** the component (30 fps cap, visibility and reduced-motion gating, integer scales, mood map, hungry bubble off) and `HeroArt` (PNG for FAINTED).
-- **Files:** `web/components/art/HeroCanvas.tsx`, `web/components/art/HeroArt.tsx`, tests
+- [x] **Goal:** the component (30 fps cap, visibility and reduced-motion gating, integer scales, mood map, hungry bubble off) and `HeroArt` (PNG for FAINTED).
+- **Files:** `web/components/art/HeroCanvas.tsx`, `web/components/art/HeroArt.tsx`, `web/lib/hero-canvas/playback.ts` (+ test). *Note: the web tests run in plain Node (no jsdom), so the visibility and reduced-motion rules live in the pure `playback.ts` and are unit tested; the component is checked in the browser (T8, T9).*
 - **Check:** `cd web && npm run lint && npm test`
 - **Covers:** AC5, AC6
 
