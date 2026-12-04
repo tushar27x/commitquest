@@ -111,12 +111,14 @@ export function TodayCard({ hero }: { hero: Hero }) {
 const CELL: Record<WeekCell["status"], string> = {
   active: "bg-gold text-ink",
   missed: "bg-ember-fill text-[#f6c0b0]",
+  // Not yet settled: no heart is taken. Neutral with a dashed outline, never the red of a lost heart.
+  pending: "bg-stone-lit text-muted outline-2 -outline-offset-2 outline-dashed outline-muted-2",
   today: "bg-night text-gold",
   future: "bg-stone-lit text-muted-2",
   rest: "bg-rest text-muted",
 };
 
-/** Monday to Sunday: + active, -1 missed, Z rest, ? today, empty future. */
+/** Monday to Sunday: + active, -1 missed (settled), … pending (not settled yet), Z rest, ? today, empty future. */
 export function WeekCard({ hero }: { hero: Hero }) {
   const toHeart = activeDaysToHeart(hero);
   return (

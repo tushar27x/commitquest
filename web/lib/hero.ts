@@ -58,10 +58,11 @@ export interface WeekCell {
   label: string;
 }
 
-const WEEK_MARK: Record<WeekStatus, string> = { active: "+", missed: "-1", today: "?", future: "", rest: "Z" };
+const WEEK_MARK: Record<WeekStatus, string> = { active: "+", missed: "-1", pending: "…", today: "?", future: "", rest: "Z" };
 const WEEK_LABEL: Record<WeekStatus, string> = {
   active: "active, XP earned",
   missed: "missed, lost a heart",
+  pending: "waiting to be settled, no heart taken yet",
   today: "today, quest still open",
   future: "upcoming",
   rest: "rest day",

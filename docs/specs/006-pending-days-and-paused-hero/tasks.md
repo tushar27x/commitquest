@@ -11,8 +11,8 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T2 · Contract, fixtures and types
 
-- [ ] **Goal:** `pending` in `docs/api/contract.md`, the `pending_days` variant in both fixture folders, `WEEK_STATUSES` in `types.ts`, and the contract tests.
-- **Files:** `docs/api/contract.md`, `docs/api/fixtures/hero-variants.json`, `web/public/fixtures/hero-variants.json`, `web/lib/api/types.ts`, `HeroApiTest`, `ApiContractIT`, `OpenApiDocsTest`
+- [x] **Goal:** `pending` in `docs/api/contract.md`, the `pending_days` variant in both fixture folders, `WEEK_STATUSES` in `types.ts`, and the contract tests.
+- **Files:** `docs/api/contract.md`, `docs/api/fixtures/hero-variants.json`, `web/public/fixtures/hero-variants.json`, `web/lib/api/types.ts`, `HeroApiTest`, `ApiContractIT`, `OpenApiDocsTest`, `web/lib/api/fixtures.test.ts`. *Note: adding `pending` to the type forced the two display maps in `web/lib/hero.ts` and `HomeCards.tsx` to list it, so their minimal entries (mark, label, cell style) landed here; T4 keeps `daysWaiting`, the banner and the visual check. The `needs_reauth` variant also gained `last_evaluated_on` and a `pending` day, so the banner sentence can be seen in mock mode.*
 - **Check:** `./mvnw verify` and `cd web && npm test`
 - **Covers:** AC3
 
