@@ -25,7 +25,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T4 · Pending cell and waiting days in the web
 
-- [ ] **Goal:** mark, label and style for `pending`; `daysWaiting`; the Reconnect banner sentence.
+- [x] **Goal:** mark, label and style for `pending`; `daysWaiting`; the Reconnect banner sentence.
 - **Files:** `web/lib/hero.ts`, `web/lib/hero.test.ts`, `web/components/home/HomeCards.tsx`, `web/components/game/StateCards.tsx`, `web/components/game/Screen.tsx`
 - **Check:** `cd web && npm run lint && npm test && npm run build`, then `/home?mock=pending_days` and `/home?mock=needs_reauth` at 375 and 1280 px
 - **Covers:** AC4, AC5, AC7
