@@ -18,7 +18,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T3 · Hero job names the heroes it skips
 
-- [ ] **Goal:** one warning line with user ids and each hero's oldest waiting day; a pure message builder with a test.
+- [x] **Goal:** one warning line with user ids and each hero's oldest waiting day; a pure message builder with a test.
 - **Files:** `src/main/java/.../hero/HeroJob.java`, `src/test/java/.../hero/HeroJobTest.java`
 - **Check:** `./mvnw test -Dtest=HeroJobTest`
 - **Covers:** AC6
