@@ -1,6 +1,7 @@
 "use client";
 
 import { PixelSprite } from "@/components/PixelSprite";
+import { NextItem } from "@/components/hero/NextItem";
 import { SegmentBar } from "@/components/ui/SegmentBar";
 import { buttonClass } from "@/components/ui/pixel-button";
 import type { Hero, HeroEvents } from "@/lib/api/types";
@@ -34,6 +35,7 @@ export function LevelPanel({ hero }: { hero: Hero }) {
       <p className="text-muted">
         {xpLeft} XP to LV {hero.level + 1}
       </p>
+      <NextItem hero={hero} />
     </section>
   );
 }

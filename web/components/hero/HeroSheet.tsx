@@ -7,6 +7,7 @@ import { Screen } from "@/components/game/Screen";
 import { Parchment } from "@/components/Parchment";
 import { HeroSprite } from "@/components/art/HeroSprite";
 import { Portrait } from "@/components/art/Portrait";
+import { NextItem } from "@/components/hero/NextItem";
 import { Arrow } from "@/components/ui/Arrow";
 import { SegmentBar } from "@/components/ui/SegmentBar";
 import { buttonClass } from "@/components/ui/pixel-button";
@@ -88,6 +89,7 @@ function HeroSheet() {
             <ClassNote hero={hero} insights={insights} />
           </div>
         </div>
+        <NextItem hero={hero} className="bg-stone px-3.5 py-3 shadow-px md:mt-[22px] md:self-center md:bg-stone-lit" />
       </section>
       <div className="min-w-0 md:bg-stone md:p-6 md:shadow-px-drop lg:col-span-2 lg:row-start-2">
         {insights.character_sheet ? (
