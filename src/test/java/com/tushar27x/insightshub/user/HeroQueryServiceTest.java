@@ -158,6 +158,18 @@ class HeroQueryServiceTest {
     }
 
     @Test
+    void aDayTheHeroJobHasNotSettledIsPendingNotMissed() {
+        // the hero is settled up to Wednesday, Thursday had no activity: no heart is taken for it yet
+        stored.remove(MON.plusDays(3));
+        heroes.states.put(ID, new HeroState(7, 45, 3, 3, MON.plusDays(2)));
+
+        HeroResponse hero = serviceAt(FRIDAY_EVENING).hero(ID).orElseThrow();
+
+        assertThat(hero.week().get(2).status()).isEqualTo(WeekStatus.MISSED);
+        assertThat(hero.week().get(3).status()).isEqualTo(WeekStatus.PENDING);
+    }
+
+    @Test
     void aLevelUpShowsTheDayAfter() {
         heroes.insertEvents(ID, List.of(new HeroEvent(HeroEventType.LEVEL_UP, MON.plusDays(3), Map.of("from", 6, "to", 7))));
 

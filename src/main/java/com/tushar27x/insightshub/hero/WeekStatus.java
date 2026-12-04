@@ -8,6 +8,7 @@ import java.util.Locale;
 public enum WeekStatus {
     ACTIVE,
     MISSED,
+    PENDING,
     REST,
     TODAY,
     FUTURE;

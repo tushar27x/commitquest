@@ -4,7 +4,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## T1 · `pending` in the week strip (backend)
 
-- [ ] **Goal:** `WeekStatus.PENDING` and `HeroView.week(today, lastEvaluatedOn, active, restDay)`; `HeroQueryService` passes `last_evaluated_on`. Tests first.
+- [x] **Goal:** `WeekStatus.PENDING` and `HeroView.week(today, lastEvaluatedOn, active, restDay)`; `HeroQueryService` passes `last_evaluated_on`. Tests first.
 - **Files:** `src/test/java/.../hero/HeroViewTest.java`, `src/main/java/.../hero/WeekStatus.java`, `HeroView.java`, `user/HeroQueryService.java`
 - **Check:** `./mvnw test -Dtest=HeroViewTest,HeroQueryServiceTest`
 - **Covers:** AC1, AC2

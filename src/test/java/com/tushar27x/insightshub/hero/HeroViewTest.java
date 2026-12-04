@@ -99,11 +99,11 @@ class HeroViewTest {
         LocalDate friday = LocalDate.of(2026, 10, 16);
         Set<LocalDate> active = Set.of(LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 13), LocalDate.of(2026, 10, 15));
 
-        assertThat(HeroView.week(friday, active::contains, date -> date.getDayOfWeek() == DayOfWeek.SUNDAY))
+        assertThat(HeroView.week(friday, friday.minusDays(1), active::contains, date -> date.getDayOfWeek() == DayOfWeek.SUNDAY))
                 .extracting(WeekDay::status)
                 .containsExactly(WeekStatus.ACTIVE, WeekStatus.ACTIVE, WeekStatus.MISSED, WeekStatus.ACTIVE,
                         WeekStatus.TODAY, WeekStatus.FUTURE, WeekStatus.REST);
-        assertThat(HeroView.week(friday, active::contains, date -> false))
+        assertThat(HeroView.week(friday, friday.minusDays(1), active::contains, date -> false))
                 .extracting(WeekDay::date)
                 .startsWith(LocalDate.of(2026, 10, 12))
                 .endsWith(LocalDate.of(2026, 10, 18));
@@ -113,7 +113,7 @@ class HeroViewTest {
     void weekRunsMondayToSundayAcrossAMonthBoundary() {
         LocalDate thursday = LocalDate.of(2026, 10, 1);
 
-        assertThat(HeroView.week(thursday, date -> false, date -> false))
+        assertThat(HeroView.week(thursday, thursday.minusDays(1), date -> false, date -> false))
                 .extracting(WeekDay::date)
                 .containsExactly(LocalDate.of(2026, 9, 28), LocalDate.of(2026, 9, 29), LocalDate.of(2026, 9, 30),
                         thursday, LocalDate.of(2026, 10, 2), LocalDate.of(2026, 10, 3), LocalDate.of(2026, 10, 4));
@@ -125,7 +125,7 @@ class HeroViewTest {
         LocalDate saturday = sunday.minusDays(1);
         LocalDate monday = LocalDate.of(2026, 10, 12);
 
-        var week = HeroView.week(sunday, date -> date.equals(monday),
+        var week = HeroView.week(sunday, sunday.minusDays(1), date -> date.equals(monday),
                 date -> date.equals(monday) || date.equals(saturday) || date.equals(sunday));
 
         assertThat(week.get(0).status()).isEqualTo(WeekStatus.ACTIVE); // a rest day with activity counts as active
@@ -137,10 +137,59 @@ class HeroViewTest {
     void mondayIsTodayAndTheRestIsFuture() {
         LocalDate monday = LocalDate.of(2026, 10, 12);
 
-        assertThat(HeroView.week(monday, date -> true, date -> date.getDayOfWeek() == DayOfWeek.WEDNESDAY))
+        assertThat(HeroView.week(monday, monday.minusDays(1), date -> true, date -> date.getDayOfWeek() == DayOfWeek.WEDNESDAY))
                 .extracting(WeekDay::status)
                 .containsExactly(WeekStatus.TODAY, WeekStatus.FUTURE, WeekStatus.REST, WeekStatus.FUTURE,
                         WeekStatus.FUTURE, WeekStatus.FUTURE, WeekStatus.FUTURE);
+    }
+
+    // --- week strip: days not settled yet ---
+
+    @Test
+    void aPastDayAfterTheLastSettledDayWithoutActivityIsPendingNotMissed() {
+        LocalDate friday = LocalDate.of(2026, 12, 4);
+        LocalDate wednesday = friday.minusDays(2);
+        // settled up to Wednesday; Wednesday and Thursday had no activity, Monday and Tuesday did
+        Set<LocalDate> active = Set.of(friday.minusDays(4), friday.minusDays(3));
+
+        var week = HeroView.week(friday, wednesday, active::contains, date -> date.getDayOfWeek() == DayOfWeek.SUNDAY);
+
+        assertThat(week).extracting(WeekDay::status).containsExactly(WeekStatus.ACTIVE, WeekStatus.ACTIVE,
+                WeekStatus.MISSED, WeekStatus.PENDING, WeekStatus.TODAY, WeekStatus.FUTURE, WeekStatus.REST);
+    }
+
+    @Test
+    void anUnsettledDayWithActivityIsActiveAndAnUnsettledRestDayIsRest() {
+        LocalDate friday = LocalDate.of(2026, 12, 4);
+        LocalDate tuesday = friday.minusDays(3);
+        LocalDate wednesday = friday.minusDays(2);
+        LocalDate thursday = friday.minusDays(1);
+
+        var week = HeroView.week(friday, tuesday, date -> date.equals(wednesday), date -> date.equals(thursday));
+
+        assertThat(week.get(2).status()).isEqualTo(WeekStatus.ACTIVE); // Wednesday: unsettled, but fed
+        assertThat(week.get(3).status()).isEqualTo(WeekStatus.REST); // Thursday: unsettled, a rest day
+    }
+
+    @Test
+    void yesterdayIsPendingRightAfterMidnightAndMissedOnceSettled() {
+        LocalDate friday = LocalDate.of(2026, 12, 4);
+        LocalDate thursday = friday.minusDays(1);
+
+        assertThat(HeroView.week(friday, thursday.minusDays(1), date -> false, date -> false).get(3).status())
+                .isEqualTo(WeekStatus.PENDING);
+        assertThat(HeroView.week(friday, thursday, date -> false, date -> false).get(3).status())
+                .isEqualTo(WeekStatus.MISSED);
+    }
+
+    @Test
+    void todayAndLaterDaysAreNeverPending() {
+        LocalDate friday = LocalDate.of(2026, 12, 4);
+
+        var week = HeroView.week(friday, friday.minusDays(5), date -> false, date -> false);
+
+        assertThat(week.get(4).status()).isEqualTo(WeekStatus.TODAY);
+        assertThat(week.get(5).status()).isEqualTo(WeekStatus.FUTURE);
     }
 
     // --- class ---
