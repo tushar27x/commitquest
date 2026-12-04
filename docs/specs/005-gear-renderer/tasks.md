@@ -64,7 +64,7 @@ One task = one commit. Do them in order. Tick the box when the check passes.
 
 ## Final task · Index and PR
 
-- [ ] `AGENTS.md` index: the new `lib/hero-canvas/` modules and `HeroCanvas`
-- [ ] `docs/design/README.md`: one line on the in-app hero being drawn by code
-- [ ] `spec.md` status set to `Implemented`
-- [ ] PR lists each criterion with its evidence and screenshots
+- [x] `AGENTS.md` index: the new `lib/hero-canvas/` modules and `HeroCanvas`
+- [x] `docs/design/README.md`: one line on the in-app hero being drawn by code
+- [x] `spec.md` status set to `Implemented`
+- [x] PR lists each criterion with its evidence and screenshots

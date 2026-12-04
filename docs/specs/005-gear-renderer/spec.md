@@ -1,6 +1,6 @@
 # 005 · Gear renderer: the hero wears what it has earned
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `spec/005-gear-renderer`
 - **Date:** 2026-12-04
 - **Issue:** #91 (umbrella #80, design #90)
@@ -25,14 +25,14 @@ Spec 004 shipped the "next item" teaser ("Iron sword at Lv5"), but the hero on s
 
 ## Acceptance criteria
 
-- [ ] AC1: `gearFor(level)` returns the variant index per slot for the 14 stages, equal to the table in #90 (head 0..3, body 0..3, back 0..2, weapon 0..3, trinket 0..2), and agrees with the `UNLOCKS` table in `lib/gear.ts`.
-- [ ] AC2: for every class at levels 1, 5, 10, 15, 20, 30, 40, 50 and every render mood, the frame the web engine draws is pixel-identical to the frame the artifact draws at the same time `t` (golden hashes made from the artifact's own code).
-- [ ] AC3: every class x all 14 stages x all render moods renders without throwing and leaves the buffer non-empty, at several values of `t`.
-- [ ] AC4: Home, Hero and Change class draw the user's hero with their peak level's gear. A level 7 hero at level 5 (after a level-down) still shows the level 7 trinket.
-- [ ] AC5: FAINTED shows the PNG sprite as before; HUNGRY shows no bubble inside the canvas.
-- [ ] AC6: under `prefers-reduced-motion` the canvas draws once and does not animate; off screen or in a hidden tab it does not draw.
-- [ ] AC7: the review page shows 8 classes x 14 stages with item names, and the browser console has no errors on Home, Hero, Change class and the review page, at 375 px and 1280 px, with no horizontal scroll.
-- [ ] AC8: lint, unit tests and the production build pass.
+- [x] AC1: `gearFor(level)` returns the variant index per slot for the 14 stages, equal to the table in #90 (head 0..3, body 0..3, back 0..2, weapon 0..3, trinket 0..2), and agrees with the `UNLOCKS` table in `lib/gear.ts`.
+- [x] AC2: for every class at levels 1, 5, 10, 15, 20, 30, 40, 50 and every render mood, the frame the web engine draws is pixel-identical to the frame the artifact draws at the same time `t` (golden hashes made from the artifact's own code).
+- [x] AC3: every class x all 14 stages x all render moods renders without throwing and leaves the buffer non-empty, at several values of `t`.
+- [x] AC4: Home, Hero and Change class draw the user's hero with their peak level's gear. A level 7 hero at level 5 (after a level-down) still shows the level 7 trinket.
+- [x] AC5: FAINTED shows the PNG sprite as before; HUNGRY shows no bubble inside the canvas.
+- [x] AC6: under `prefers-reduced-motion` the canvas draws once and does not animate; off screen or in a hidden tab it does not draw.
+- [x] AC7: the review page shows 8 classes x 14 stages with item names, and the browser console has no errors on Home, Hero, Change class and the review page, at 375 px and 1280 px, with no horizontal scroll.
+- [x] AC8: lint, unit tests and the production build pass.
 
 ## Out of scope
 

@@ -20,6 +20,8 @@ The developer replaced every scene: the 4 tiers at phone, desktop and card size,
 
 ## Art (`art/`)
 
+> Since spec 005 (2026-12-04) the signed-in user's own hero on Home, Hero and Change class is **not** drawn from the hero sheets below but by code (`web/lib/hero-canvas/`, from the Hero Roster v2 artifact), so it can wear its gear. The sheets still draw the FAINTED hero, the landing page and the Arena.
+
 All PNGs, pixel art: render with `image-rendering: pixelated` at integer scales only. Animate with CSS `steps()` on `background-position`, and stop every animation under `prefers-reduced-motion: reduce`.
 
 | Path | Size | What | How the boards use it |
