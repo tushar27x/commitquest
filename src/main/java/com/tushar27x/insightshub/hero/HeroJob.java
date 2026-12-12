@@ -8,11 +8,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 /**
  * Phase 11, the hourly hero job (plan §3): for every hero with a day due (06:00 local the next morning, see
@@ -75,8 +79,7 @@ public class HeroJob {
 
         Summary summary = counts.summary();
         if (summary.waitingForReauth() > 0) {
-            log.warn("Hero job: {} of {} heroes are waiting for a re-login (GitHub rejected their token), their days are not settled",
-                    summary.waitingForReauth(), due.size());
+            log.warn("{}", waitingMessage(counts.waiting.stream().toList(), due.size()));
         }
         log.info("Hero job done in {} ms: {}", (System.nanoTime() - start) / 1_000_000, summary);
         return summary;
@@ -87,6 +90,7 @@ public class HeroJob {
         try {
             if (syncService.refreshActivity(id, hero.firstDue()) == SyncOutcome.NEEDS_REAUTH) {
                 counts.waitingForReauth.incrementAndGet();
+                counts.waiting.add(hero);
                 return;
             }
             int days = heroService.evaluate(id);
@@ -104,6 +108,19 @@ public class HeroJob {
     }
 
     /**
+     * The one warning of a run for the heroes skipped because GitHub rejected their token: who, and since which
+     * day their days have been waiting (user ids only; never a token). In user id order, so it reads the same each run.
+     */
+    static String waitingMessage(List<DueHero> waiting, int due) {
+        String who = waiting.stream()
+                .sorted(Comparator.comparingLong(DueHero::userId))
+                .map(hero -> "user " + hero.userId() + " (since " + hero.firstDue() + ")")
+                .collect(Collectors.joining(", "));
+        return "Hero job: " + waiting.size() + " of " + due
+                + " heroes are waiting for a re-login (GitHub rejected their token), their days are not settled: " + who;
+    }
+
+    /**
      * @param heroes           heroes that settled at least one day
      * @param days             days settled in total
      * @param waitingForReauth skipped: GitHub rejects the user's token
@@ -116,6 +133,7 @@ public class HeroJob {
         final AtomicInteger heroes = new AtomicInteger();
         final AtomicInteger days = new AtomicInteger();
         final AtomicInteger waitingForReauth = new AtomicInteger();
+        final Queue<DueHero> waiting = new ConcurrentLinkedQueue<>();
         final AtomicInteger deferred = new AtomicInteger();
         final AtomicInteger failed = new AtomicInteger();
 

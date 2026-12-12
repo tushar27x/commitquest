@@ -41,7 +41,7 @@ export type BaseMood = (typeof BASE_MOODS)[number];
 export const TIERS = ["CAMPFIRE", "VILLAGE", "KEEP", "CITADEL"] as const;
 export type Tier = (typeof TIERS)[number];
 
-export const WEEK_STATUSES = ["active", "missed", "rest", "today", "future"] as const;
+export const WEEK_STATUSES = ["active", "missed", "pending", "rest", "today", "future"] as const;
 export type WeekStatus = (typeof WEEK_STATUSES)[number];
 
 export const HERO_EVENT_TYPES = [

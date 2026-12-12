@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { daysWaiting, waitingText } from "@/lib/hero";
 import { useHero, useInsights } from "@/lib/queries";
 import { useGameState } from "./GameState";
 import { NewGameCard, ReconnectBanner, RoadBlockedCard } from "./StateCards";
@@ -57,7 +58,7 @@ export function Screen({ header, title, hideTitle = false, flush = false, width 
   else if (insights.data && hero.data) body = children;
 
   const banners = [
-    (needsReauth || hero.data?.needs_reauth) && <ReconnectBanner key="reauth" />,
+    (needsReauth || hero.data?.needs_reauth) && <ReconnectBanner key="reauth" waiting={hero.data?.needs_reauth ? waitingText(daysWaiting(hero.data)) : null} />,
     syncBlocked && <RoadBlockedCard key="sync" onRetry={save} retrying={saving} />,
     !blockedWithoutData && failed.length > 0 && <RoadBlockedCard key="query" onRetry={retry} retrying={retrying} />,
   ].filter(Boolean);

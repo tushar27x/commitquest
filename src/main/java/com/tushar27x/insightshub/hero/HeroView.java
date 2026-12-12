@@ -78,20 +78,30 @@ public final class HeroView {
 
     /**
      * Monday to Sunday of {@code today}'s week. Past days are {@code active}, or {@code rest} on an inactive rest
-     * day, else {@code missed}. Today is {@code today}, or {@code rest} on a rest day. Later days are
-     * {@code future}, or {@code rest}.
+     * day, else {@code missed} if the hero job has settled them (on or before {@code lastEvaluatedOn}) and
+     * {@code pending} if not: a day without activity costs a heart only when it is settled, which happens 6 hours
+     * after it ends and not at all while the hero is waiting for a re-login. Today is {@code today}, or
+     * {@code rest} on a rest day. Later days are {@code future}, or {@code rest}.
      *
+     * @param lastEvaluatedOn the last day the hero job settled
      * @param active  whether a day had any activity (calendar or branch scan)
      * @param restDay whether a day is a rest day under the rest days that apply on it
      */
-    public static List<WeekDay> week(LocalDate today, Predicate<LocalDate> active, Predicate<LocalDate> restDay) {
+    public static List<WeekDay> week(LocalDate today, LocalDate lastEvaluatedOn, Predicate<LocalDate> active,
+                                     Predicate<LocalDate> restDay) {
         LocalDate monday = today.with(DayOfWeek.MONDAY);
         List<WeekDay> week = new ArrayList<>(7);
         for (int i = 0; i < 7; i++) {
             LocalDate date = monday.plusDays(i);
             WeekStatus status;
             if (date.isBefore(today)) {
-                status = active.test(date) ? WeekStatus.ACTIVE : restDay.test(date) ? WeekStatus.REST : WeekStatus.MISSED;
+                if (active.test(date)) {
+                    status = WeekStatus.ACTIVE;
+                } else if (restDay.test(date)) {
+                    status = WeekStatus.REST;
+                } else {
+                    status = date.isAfter(lastEvaluatedOn) ? WeekStatus.PENDING : WeekStatus.MISSED;
+                }
             } else if (date.equals(today)) {
                 status = restDay.test(date) ? WeekStatus.REST : WeekStatus.TODAY;
             } else {

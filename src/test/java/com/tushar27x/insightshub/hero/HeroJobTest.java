@@ -75,6 +75,22 @@ class HeroJobTest {
     }
 
     @Test
+    void theWarningNamesTheWaitingHeroesAndTheirOldestWaitingDay() {
+        List<DueHero> waiting = List.of(new DueHero(30L, LocalDate.of(2026, 10, 14)), new DueHero(5L, OCT_15));
+
+        assertThat(HeroJob.waitingMessage(waiting, 3)).isEqualTo(
+                "Hero job: 2 of 3 heroes are waiting for a re-login (GitHub rejected their token), their days are not "
+                        + "settled: user 5 (since 2026-10-15), user 30 (since 2026-10-14)");
+    }
+
+    @Test
+    void aSingleWaitingHeroReadsAsOne() {
+        assertThat(HeroJob.waitingMessage(List.of(new DueHero(7L, OCT_15)), 1)).isEqualTo(
+                "Hero job: 1 of 1 heroes are waiting for a re-login (GitHub rejected their token), their days are not "
+                        + "settled: user 7 (since 2026-10-15)");
+    }
+
+    @Test
     void whenGitHubIsDownTheDaysWaitForTheNextRun() {
         when(heroService.dueHeroes()).thenReturn(due(1L, 2L));
         when(syncService.refreshActivity(1L, OCT_15)).thenThrow(new GitHubApiException("HTTP 502"));

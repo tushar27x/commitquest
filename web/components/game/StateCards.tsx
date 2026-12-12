@@ -33,7 +33,8 @@ export function NewGameCard() {
 }
 
 /** 409 on sync, or `needs_reauth` on GET /hero: the GitHub token was revoked. The JWT is still fine, so the data stays. */
-export function ReconnectBanner() {
+/** `waiting`: the sentence about the days the paused hero has not settled (see `waitingText`). */
+export function ReconnectBanner({ waiting }: { waiting?: string | null }) {
   return (
     <StateCard
       tone="ember"
@@ -47,7 +48,7 @@ export function ReconnectBanner() {
         </a>
       }
     >
-      GitHub no longer accepts the stored token. Your session is fine, but your hero is paused until you reconnect GitHub: no days are settled, and no hearts are lost, meanwhile.
+      GitHub no longer accepts the stored token. Your session is fine, but your hero is paused until you reconnect GitHub: no days are settled, and no hearts are lost, meanwhile.{waiting ? ` ${waiting}` : null}
     </StateCard>
   );
 }
