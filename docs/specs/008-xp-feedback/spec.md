@@ -1,6 +1,6 @@
 # 008 · XP bonus feedback and Journal breakdown
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `spec/008-xp-feedback`
 - **Date:** 2026-12-27
 - **Issue:** [#95](https://github.com/tushar27x/commitquest/issues/95), tracked under [#80](https://github.com/tushar27x/commitquest/issues/80)
@@ -19,11 +19,11 @@ The game records daily XP and bonus awards, but players cannot see how their dai
 
 ## Acceptance criteria
 
-- [ ] AC1. The Journal's newest-first XP rows match the API. A day with parts expands to the exact values and distinguishes a comeback. Older, seeded and zero-XP rows with null parts show only the total. An XP history error leaves other Stats usable and offers a retry.
-- [ ] AC2. All known award types have readable reasons. Repeated events, reloads, and account switches do not replay a seen toast or share another account's history. Two awards with the same type on different dates can each appear once. A valid unfamiliar type gets generic copy.
-- [ ] AC3. An unseen level-up appears before simultaneous bonus toasts. If it is discovered off Home, the bonuses wait until the player sees the level-up. A backlog is shown one toast at a time, including after navigating or reloading midway.
-- [ ] AC4. Arena and email alerts show the correct unclaimed amounts. A successful grant hides its hint and surfaces the authoritative award. A rejected save cannot award XP, and a claimed hint stays hidden after turning the setting off.
-- [ ] AC5. The Journal disclosure works with keyboard controls. Toasts announce without moving focus, remain clear of the navigation at 375 px and 1280 px, and have no motion with the reduced-motion preference.
+- [x] AC1. The Journal's newest-first XP rows match the API. A day with parts expands to the exact values and distinguishes a comeback. Older, seeded and zero-XP rows with null parts show only the total. An XP history error leaves other Stats usable and offers a retry.
+- [x] AC2. All known award types have readable reasons. Repeated events, reloads, and account switches do not replay a seen toast or share another account's history. Two awards with the same type on different dates can each appear once. A valid unfamiliar type gets generic copy.
+- [x] AC3. An unseen level-up appears before simultaneous bonus toasts. If it is discovered off Home, the bonuses wait until the player sees the level-up. A backlog is shown one toast at a time, including after navigating or reloading midway.
+- [x] AC4. Arena and email alerts show the correct unclaimed amounts. A successful grant hides its hint and surfaces the authoritative award. A rejected save cannot award XP, and a claimed hint stays hidden after turning the setting off.
+- [x] AC5. The Journal disclosure works with keyboard controls. Toasts announce without moving focus, remain clear of the navigation at 375 px and 1280 px, and have no motion with the reduced-motion preference.
 
 ## Out of scope
 

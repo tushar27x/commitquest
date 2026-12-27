@@ -32,5 +32,5 @@ One task per commit. Implement only after approval. Tick each box once its check
 
 ## Final task · Verify and prepare for review
 
-- [ ] Run web lint, tests and build, plus the mock and stubbed browser suites.
-- [ ] Attach 375 px and 1280 px captures of the changed UI, list evidence in the PR, and set the spec status to Implemented.
+- [x] Run web lint, tests and build, plus the mock and stubbed browser suites.
+- [x] Attach 375 px and 1280 px captures of the changed UI, list evidence in the PR, and set the spec status to Implemented.
