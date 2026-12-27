@@ -4,7 +4,7 @@ One task per commit. Implement only after approval. Tick each box once its check
 
 ## T1 · Model XP feedback from the API
 
-- [ ] Extract shared award reasons and add pure award identity, ordering, eligibility and XP breakdown formatting with focused tests.
+- [x] Extract shared award reasons and add pure award identity, ordering, eligibility and XP breakdown formatting with focused tests.
 - **Files** `web/lib/hero.ts`, `web/lib/xp-feedback.ts`, `web/lib/xp-feedback.test.ts`
 - **Check** `cd web && npm test -- lib/xp-feedback.test.ts lib/hero.test.ts`
 - **Covers** AC1–AC2 data cases.

@@ -1,6 +1,6 @@
 # 008 · XP bonus feedback and Journal breakdown
 
-- **Status:** Draft
+- **Status:** Approved
 - **Branch:** `spec/008-xp-feedback`
 - **Date:** 2026-12-27
 - **Issue:** [#95](https://github.com/tushar27x/commitquest/issues/95), tracked under [#80](https://github.com/tushar27x/commitquest/issues/80)
