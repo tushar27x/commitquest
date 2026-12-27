@@ -11,8 +11,8 @@ One task per commit. Implement only after approval. Tick each box once its check
 
 ## T2 · Wire the one-time Home celebration
 
-- [ ] Persist the per-account cursor, reconcile the two queries and render the level and earned items as an accessible HTML announcement. Cover baseline, return, refetch, reload, class/account changes and staggered responses.
-- **Files** `web/lib/use-level-up.ts`, `web/components/home/HomeView.tsx`, `HeroScene.tsx`, `HeroFigure.tsx`, `LevelUpMoment.tsx`, `e2e/specs/stubbed/level-up.spec.ts`, `e2e/specs/mock/moods.spec.ts`
+- [x] Persist the per-account cursor, reconcile the two queries and render the level and earned items as an accessible HTML announcement. Cover baseline, return, refetch, reload, class/account changes and staggered responses.
+- **Files** `web/lib/use-level-up.ts`, `web/components/home/HomeView.tsx`, `HeroScene.tsx`, `LevelUpMoment.tsx`, `web/lib/auth.ts`, `e2e/specs/stubbed/level-up.spec.ts`, `e2e/specs/mock/moods.spec.ts`
 - **Check** `cd e2e && npm run test:web -- --project=stubbed specs/stubbed/level-up.spec.ts`
 - **Covers** AC1–AC3 through Home.
 
