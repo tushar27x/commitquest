@@ -41,7 +41,7 @@ import {
   weekdayName,
   type FieldErrors,
 } from "@/lib/preferences";
-import { usePreferences, useSavePreferences } from "@/lib/queries";
+import { useHero, usePreferences, useSavePreferences } from "@/lib/queries";
 
 /** Taps within this window go out as one `PUT` (swapping a rest day is two taps). */
 const SAVE_DELAY_MS = 500;
@@ -93,6 +93,7 @@ function cameBackFromGithub(): boolean {
 function SettingsForm({ saved }: { saved: Preferences }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const claimed = useHero().data?.claimed_awards;
   const { mutate } = useSavePreferences();
   const privateSave = useSavePreferences();
   const now = useNow(30_000);
@@ -236,6 +237,7 @@ function SettingsForm({ saved }: { saved: Preferences }) {
           id="alerts"
           title="EMAIL ALERTS"
           help="Low on hearts, level changes"
+          reward={claimed && !claimed.includes("ALERTS_ON") ? 20 : undefined}
           checked={value.alerts_enabled}
           error={errors.alerts_enabled}
           onChange={(alerts_enabled) => change({ alerts_enabled })}
@@ -245,6 +247,7 @@ function SettingsForm({ saved }: { saved: Preferences }) {
           id="arena"
           title="SHOW ME IN THE ARENA"
           help="Public leaderboard, by class"
+          reward={claimed && !claimed.includes("ARENA_ON") ? 40 : undefined}
           checked={value.public_profile}
           error={errors.public_profile}
           onChange={(public_profile) => change({ public_profile })}
@@ -393,6 +396,7 @@ function ToggleRow({
   id,
   title,
   help,
+  reward,
   checked,
   error,
   onChange,
@@ -401,6 +405,7 @@ function ToggleRow({
   id: string;
   title: string;
   help: string;
+  reward?: number;
   checked: boolean;
   error?: string;
   onChange: (checked: boolean) => void;
@@ -416,8 +421,16 @@ function ToggleRow({
           <span id={`${id}-help`} className="text-[18px] leading-none text-muted-2">
             {help}
           </span>
+          {reward !== undefined && (
+            <span id={`${id}-reward`} className="text-base leading-none text-gold">+{reward} XP, one time</span>
+          )}
         </div>
-        <Switch checked={checked} onChange={onChange} labelledBy={`${id}-title`} describedBy={`${id}-help`} />
+        <Switch
+          checked={checked}
+          onChange={onChange}
+          labelledBy={`${id}-title`}
+          describedBy={reward === undefined ? `${id}-help` : `${id}-help ${id}-reward`}
+        />
       </div>
       <FieldMessage id={`${id}-error`}>{error}</FieldMessage>
     </div>

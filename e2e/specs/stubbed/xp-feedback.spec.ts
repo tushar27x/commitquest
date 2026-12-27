@@ -130,3 +130,76 @@ test("Journal stays usable when XP history fails and can retry just that section
   await retry.click();
   await expect(history.getByRole("listitem").first()).toBeVisible();
 });
+
+test("Settings shows each remaining hint and announces only the server's first payout", async ({ page }) => {
+  let saved = { ...fixtures.preferences, timezone: BROWSER_ZONE, alerts_enabled: false, public_profile: false };
+  const awarded: Array<ReturnType<typeof bonus>> = [];
+  await stubApi(page, {
+    "GET /api/user/preferences": () => ({ body: saved }),
+    "GET /api/user/hero": () => ({
+      body: { ...fixtures.hero, claimed_awards: awarded.map(({ details }) => details.type) },
+    }),
+    "GET /api/user/hero/events": () => ({ body: { ...fixtures.heroEvents, events: awarded } }),
+    "PUT /api/user/preferences": (request) => {
+      saved = request.postDataJSON();
+      if (saved.public_profile && !awarded.some(({ details }) => details.type === "ARENA_ON")) {
+        awarded.push(bonus("ARENA_ON", 40));
+      }
+      if (saved.alerts_enabled && !awarded.some(({ details }) => details.type === "ALERTS_ON")) {
+        awarded.push(bonus("ALERTS_ON", 20));
+      }
+      return { body: saved };
+    },
+  });
+  await login(page);
+  await expect.poll(() => seen(page)).toEqual([]);
+  await page.goto("/settings");
+  const arena = page.getByRole("switch", { name: "SHOW ME IN THE ARENA" });
+  const alerts = page.getByRole("switch", { name: "EMAIL ALERTS" });
+  await expect(arena).toHaveAccessibleDescription(/\+40 XP, one time/);
+  await expect(alerts).toHaveAccessibleDescription(/\+20 XP, one time/);
+
+  await arena.click();
+  await expect(toast(page)).toContainText("+40 XP");
+  await expect(toast(page)).toContainText("you joined the Arena");
+  await expect(page.getByText("+40 XP, one time", { exact: true })).toHaveCount(0);
+  await expect(arena).toBeFocused();
+
+  await alerts.click();
+  await expect(page.getByText("+20 XP, one time", { exact: true })).toHaveCount(0);
+  await expect(toast(page)).toContainText("+20 XP");
+  await expect(toast(page)).toContainText("email alerts are on");
+  await page.reload();
+  await expect.poll(() => seen(page)).toEqual(["2026-10-16:ARENA_ON", "2026-10-16:ALERTS_ON"]);
+  await expect(toast(page)).toBeEmpty();
+
+  for (const enabled of [false, true]) {
+    const response = page.waitForResponse((response) => response.url().endsWith("/api/user/preferences")
+      && response.request().method() === "PUT");
+    await arena.click();
+    expect((await (await response).json()).public_profile).toBe(enabled);
+    await expect(page.getByRole("status").filter({ hasText: "SAVED" })).toBeVisible();
+    await expect(arena).toBeChecked({ checked: enabled });
+  }
+  await expect(toast(page)).toBeEmpty();
+  await expect(page.getByText("+40 XP, one time", { exact: true })).toHaveCount(0);
+});
+
+test("Settings retains the reward hint and stays quiet on a rejected save", async ({ page }) => {
+  const api = await stubApi(page, {
+    "GET /api/user/preferences": { body: { ...fixtures.preferences, timezone: BROWSER_ZONE } },
+    "GET /api/user/hero": { body: { ...fixtures.hero, claimed_awards: [] } },
+    "GET /api/user/hero/events": { body: { ...fixtures.heroEvents, events: [] } },
+    "PUT /api/user/preferences": { status: 502 },
+  });
+  await login(page);
+  await expect.poll(() => seen(page)).toEqual([]);
+  await page.goto("/settings");
+  const arena = page.getByRole("switch", { name: "SHOW ME IN THE ARENA" });
+  await expect(arena).toHaveAccessibleDescription(/\+40 XP, one time/);
+  await arena.click();
+  await expect.poll(() => api.of("PUT /api/user/preferences")).toHaveLength(1);
+  await expect(page.getByText("THE ROAD IS BLOCKED", { exact: true })).toBeVisible();
+  await expect(arena).toHaveAccessibleDescription(/\+40 XP, one time/);
+  await expect(toast(page)).toBeEmpty();
+});

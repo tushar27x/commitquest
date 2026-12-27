@@ -25,7 +25,7 @@ One task per commit. Implement only after approval. Tick each box once its check
 
 ## T4 · Show unclaimed Settings rewards
 
-- [ ] Label remaining Arena and email-alert rewards and refresh events after successful preferences writes.
+- [x] Label remaining Arena and email-alert rewards and refresh events after successful preferences writes.
 - **Files** `web/components/settings/Settings.tsx`, `web/lib/queries.ts`, `e2e/specs/stubbed/xp-feedback.spec.ts`
 - **Check** `cd e2e && npm run test:web -- --project=stubbed specs/stubbed/xp-feedback.spec.ts -g Settings`
 - **Covers** AC4.

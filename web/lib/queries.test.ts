@@ -27,17 +27,19 @@ function inZone(zone: string) {
 }
 
 describe("afterPreferencesSaved", () => {
-  it("reloads the hero, every leaderboard page and the rank, and stores the saved preferences", () => {
+  it("reloads the hero, XP events, every leaderboard page and the rank, and stores the saved preferences", () => {
     const client = makeQueryClient();
     client.setQueryData(queryKeys.leaderboard("MONK", 0), { entries: [] });
     client.setQueryData(queryKeys.leaderboard("ROGUE", 2), { entries: [] });
     client.setQueryData(queryKeys.rank, { rank: 1 });
     client.setQueryData(queryKeys.insights, { user_name: "x" });
+    client.setQueryData(queryKeys.heroEvents(30), { events: [] });
     const saved = { ...stored, public_profile: true };
 
     afterPreferencesSaved(client, saved);
 
     expect(client.getQueryData(queryKeys.preferences)).toEqual(saved);
+    expect(client.getQueryState(queryKeys.heroEvents(30))?.isInvalidated).toBe(true);
     expect(client.getQueryState(queryKeys.leaderboard("MONK", 0))?.isInvalidated).toBe(true);
     expect(client.getQueryState(queryKeys.leaderboard("ROGUE", 2))?.isInvalidated).toBe(true);
     expect(client.getQueryState(queryKeys.rank)?.isInvalidated).toBe(true);
@@ -72,7 +74,7 @@ describe("afterPreferencesSaved: an effective private flip (B11)", () => {
     const wish = seeded(stored);
     afterPreferencesSaved(wish, { ...stored, include_private: true });
     expect(stale(wish, queryKeys.insights)).toBe(false);
-    expect(stale(wish, queryKeys.heroEvents(30))).toBe(false);
+    expect(stale(wish, queryKeys.heroEvents(30))).toBe(true);
 
     const same = seeded(granted);
     afterPreferencesSaved(same, { ...granted, alerts_enabled: false });
