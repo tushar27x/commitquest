@@ -18,6 +18,27 @@ Every change goes through five stages. Full rules, templates and the "does it ne
 
 Typos, copy edits, dependency bumps and obvious one-line fixes need no spec: say so in the PR. Claude Code slash commands: `/spec <idea>` drafts the three documents and stops; `/implement` runs an approved spec (`.claude/commands/`).
 
+## Obsidian vault workflow
+
+The vault is `~/second_brain`. Read its `AGENTS.md` for vault rules.
+CommitQuest notes are under `projects/commitquest/` in the vault.
+
+Before wrapping up each meaningful project task:
+
+- Refresh `status.md` with the current focus, completed work, relevant
+  open GitHub issues, and the next action. Include the repository link
+  and the date last verified. Replace stale status and keep it concise.
+- Append significant decisions to `decisions.md` with the date, decision,
+  and reason. Skip routine edits.
+- Add useful ideas or learning to relevant existing notes. Create a note
+  only when the material needs a durable home of its own.
+- Verify implementation against the repository. Clearly label plans,
+  assumptions, work in progress, and anything still unverified.
+- Preserve existing Obsidian links, frontmatter, and formatting. Keep
+  credentials, secrets, and confidential company information out of the vault.
+- In the final response, name the notes updated. If vault access or a
+  write is blocked, say so and provide a short, ready-to-paste update.
+
 ## Project index
 
 _Last indexed: 2026-10-14, after Phase 8 (commit `a51a427`). Updated 2026-10-16 for the hero-pet plan (I0), I2, B3 (Phase 10) and B4 (`23ed3e2`); 2026-10-19 for B5 (`df24904`); 2026-10-29 for I5; 2026-11-01 for B7 (#35); 2026-11-03 for B8 (#42) and U7 (#43); 2026-11-04 for B9 (#45), U8–U10 (#47–#49); 2026-11-09 for U11, I7, B10 and U12: the Arena is back in the web app and in the e2e suites; 2026-11-09 for B11 and U13: the private-repos lock, the resync and the warning screen; 2026-11-29 for spec 001: peak level, contribution kinds and the XP awards ledger; 2026-11-30 for spec 002: the XP v3 rules (daily XP, the 15 + 12n level cost, recurring bonuses); 2026-12-01 for spec 003: `claimed_awards` and the daily XP breakdown for the gear and level-up UI; 2026-12-04 for spec 005: the gear renderer (`web/lib/hero-canvas/`, `HeroCanvas`); 2026-12-04 for spec 006: `pending` days in the week strip and the paused-hero banner._
