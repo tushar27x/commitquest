@@ -25,5 +25,5 @@ One task per commit. Implement only after approval. Tick each box once its check
 
 ## Final task · Verify and prepare for review
 
-- [ ] Run lint, test and build in `web/` and the mock and stubbed suites in `e2e/`. Record commands and results in the PR.
-- [ ] Attach the two viewport screenshots and list the evidence for each criterion. Set `spec.md` to Implemented.
+- [x] Run lint, test and build in `web/` and the mock and stubbed suites in `e2e/`. Record commands and results in the PR.
+- [x] Attach the two viewport screenshots and list the evidence for each criterion. Set `spec.md` to Implemented.

@@ -1,6 +1,6 @@
 # 007 · Level-up celebration and gear reveal
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `spec/007-level-up-reveal`
 - **Date:** 2026-12-27
 - **Issue:** [#92](https://github.com/tushar27x/commitquest/issues/92), tracked under [#80](https://github.com/tushar27x/commitquest/issues/80)
@@ -18,11 +18,11 @@ Home can show a level-up mood and the hero's new gear, but it does not give the 
 
 ## Acceptance criteria
 
-- [ ] AC1. Existing history is silent on first use. A later gain plays once, including after an overnight return. Refetch, reload and account switching cannot replay a seen event or suppress another account's gain.
-- [ ] AC2. For a Paladin reaching a new peak from 4 to 5, show the level and Iron sword with the weapon sparkle. From 5 to 6, show only the level. Returning to 5 below an old peak does not show Iron sword again.
-- [ ] AC3. Multiple unseen gains show one celebration for the latest gain, with all new item names in unlock order. Catch-up that includes a subsequent level-down still displays the latest gain while leaving the hero at its authoritative current level once the moment ends.
-- [ ] AC4. The standard moment and all eight class effects match the sequence and silhouettes in #92. The full moment fits on Home at 375 px and 1280 px, including with tall hats and multiple item names.
-- [ ] AC5. Reduced motion keeps the readable level and item announcement with no flash, hop, particles or flourish. The announcement does not steal focus or intercept input.
+- [x] AC1. Existing history is silent on first use. A later gain plays once, including after an overnight return. Refetch, reload and account switching cannot replay a seen event or suppress another account's gain.
+- [x] AC2. For a Paladin reaching a new peak from 4 to 5, show the level and Iron sword with the weapon sparkle. From 5 to 6, show only the level. Returning to 5 below an old peak does not show Iron sword again.
+- [x] AC3. Multiple unseen gains show one celebration for the latest gain, with all new item names in unlock order. Catch-up that includes a subsequent level-down still displays the latest gain while leaving the hero at its authoritative current level once the moment ends.
+- [ ] AC4. The standard moment and all eight class effects match the sequence and silhouettes in #92. The full moment fits on Home at 375 px and 1280 px, including with tall hats and multiple item names. All eight effects rendered in Chromium and the 375 px and 1280 px captures are under `review/`. Direct comparison against the Claude artifact is pending because the reference did not render in this session.
+- [x] AC5. Reduced motion keeps the readable level and item announcement with no flash, hop, particles or flourish. The announcement does not steal focus or intercept input.
 
 ## Out of scope
 
