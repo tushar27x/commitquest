@@ -79,3 +79,54 @@ test("bonuses wait for Home's level-up and reload resumes the queue", async ({ p
   await expect.poll(() => seen(page)).toContain("2026-10-16:STREAK_7");
   await expect(toast(page)).toBeEmpty();
 });
+
+test("Journal shows settled daily totals and expands the exact XP parts with a keyboard", async ({ page }) => {
+  await stubApi(page, {
+    "GET /api/user/hero/events": {
+      body: {
+        events: [bonus("WEEKLY", 20)],
+        xp_days: [
+          { on_date: "2026-10-14", xp: 10, streak: 1, parts: null },
+          { on_date: "2026-10-15", xp: 0, streak: 0, parts: null },
+          { on_date: "2026-10-16", xp: 24, streak: 1,
+            parts: { base: 10, depth: 3, variety: 3, welcome: 0, multiplier: 1.5, comeback: true, total: 24 } },
+        ],
+      },
+    },
+  });
+  await login(page);
+  await page.goto("/journal");
+  const history = page.getByRole("region", { name: "RECENT XP" });
+  const rows = history.getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("+24 XP");
+  await expect(rows.nth(1)).toContainText("0 XP");
+  await expect(rows.nth(2)).toContainText("+10 XP");
+  await expect(history.locator("summary")).toHaveCount(1);
+  const disclosure = history.locator("summary");
+  await disclosure.focus();
+  await page.keyboard.press("Enter");
+  await expect(history.getByText("Comeback multiplier")).toBeVisible();
+  await expect(history.getByText("×1.5")).toBeVisible();
+  await expect(history.getByText("Base")).toBeVisible();
+  await expect(history.getByText("+3 XP", { exact: true })).toHaveCount(2);
+  await expect(history.getByText("+0 XP", { exact: true })).toBeVisible();
+  await expect(history.getByText("24 XP", { exact: true })).toBeVisible();
+  await expect(history).not.toContainText("+20 XP");
+});
+
+test("Journal stays usable when XP history fails and can retry just that section", async ({ page }) => {
+  let available = false;
+  await stubApi(page, {
+    "GET /api/user/hero/events": () => available ? { body: fixtures.heroEvents } : { status: 502 },
+  });
+  await login(page);
+  await page.goto("/journal");
+  const history = page.getByRole("region", { name: "RECENT XP" });
+  const retry = history.getByRole("button", { name: "RETRY", exact: true });
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole("heading", { name: "YEAR IN REVIEW" })).toBeVisible();
+  available = true;
+  await retry.click();
+  await expect(history.getByRole("listitem").first()).toBeVisible();
+});

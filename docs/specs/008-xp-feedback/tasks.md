@@ -18,7 +18,7 @@ One task per commit. Implement only after approval. Tick each box once its check
 
 ## T3 · Explain recent XP in the Journal
 
-- [ ] Show settled daily XP and its optional details with an independent query status.
+- [x] Show settled daily XP and its optional details with an independent query status.
 - **Files** `web/components/journal/JournalScreen.tsx`, `web/components/journal/XpHistory.tsx`, `e2e/specs/stubbed/xp-feedback.spec.ts`
 - **Check** `cd e2e && npm run test:web -- --project=stubbed specs/stubbed/xp-feedback.spec.ts -g Journal`
 - **Covers** AC1 and the disclosure portion of AC5.
