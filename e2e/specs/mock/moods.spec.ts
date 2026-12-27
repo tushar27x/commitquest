@@ -14,7 +14,10 @@ for (const variant of VARIANTS) {
   test(`?mock=${variant}: Home shows the hero's mood, hearts, streak and tier`, async ({ page }) => {
     const hero = heroVariant(variant);
     await page.goto(`/home?mock=${variant}`);
-    await expect(page.getByText(heroSummary(hero))).toBeAttached();
+    const homeHero = hero.mood === "LEVEL_UP"
+      ? { ...hero, mood: hero.lives === hero.max_lives ? "HAPPY" : hero.lives === 2 ? "OKAY" : "WEAK" } as const
+      : hero;
+    await expect(page.getByText(heroSummary(homeHero))).toBeAttached();
     const scene = page.getByRole("region", { name: "Your hero" });
     await expect(scene.getByText(new RegExp(`^${hero.tier} · `))).toBeVisible();
   });
@@ -31,4 +34,11 @@ test("?mock=level_up: the top nav shows the new level", async ({ page }) => {
   expect(hero.level).not.toBe(fixtures.hero.level);
   await page.goto("/hero?mock=level_up");
   await expect(page.getByRole("navigation", { name: "Main" })).toContainText(`· LV ${hero.level}`);
+});
+
+test("?mock=level_up: a historical mood does not replay a level-up on Home", async ({ page }) => {
+  await page.goto("/home?mock=level_up");
+  const scene = page.getByRole("region", { name: "Your hero" });
+  await expect(scene).toBeVisible();
+  await expect(scene.getByRole("status")).toBeEmpty();
 });

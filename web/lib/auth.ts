@@ -93,6 +93,15 @@ export function hasSession(): boolean {
   return token !== null && !isExpired(token);
 }
 
+/** Stable account key for browser-local UI state. The server still decides identity. */
+export function sessionAccountId(): string | null {
+  if (MOCK_MODE) return "mock";
+  const token = readToken();
+  if (!token || isExpired(token)) return null;
+  const sub = decodeJwt(token)?.sub;
+  return typeof sub === "string" && /^\d+$/.test(sub) ? sub : null;
+}
+
 /** Calls `listener` when the token changes, in this tab or another one. */
 export function subscribeToken(listener: () => void): () => void {
   listeners.add(listener);

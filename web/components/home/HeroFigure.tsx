@@ -1,6 +1,8 @@
 import { HeroArt } from "@/components/art/HeroArt";
 import { HeroSprite } from "@/components/art/HeroSprite";
 import type { Archetype, Mood } from "@/lib/api/types";
+import type { LevelUpCelebration } from "@/lib/level-up";
+import { LevelUpArt } from "./LevelUpMoment";
 
 // The hero on Home with its mood (docs/design/source/HomeMobile, HomeDesktop, Moods). Every mood is
 // its own animated loop in the sprite sheets; only the speech bubble, the level label and the
@@ -18,6 +20,7 @@ export interface HeroFigureProps {
   level?: number;
   /** Moves the bubble sideways, so it stays over the middle of the scene when the hero doesn't. */
   bubbleShift?: number;
+  celebration?: LevelUpCelebration;
 }
 
 // Offsets from the sprite frame, per scale (the boards don't scale these linearly).
@@ -27,11 +30,19 @@ const BUBBLE = { 1: { left: 78, bottom: 130 }, 2: { left: 136, bottom: 218 } } a
 const LABEL_TOP = { 1: -18, 2: -10 } as const;
 
 /** A 96×128 × scale box, anchored by its parent; the extras overflow it. */
-export function HeroFigure({ archetype, mood, scale, level, levelLabel, hungryText, bubbleShift = 0 }: HeroFigureProps) {
+export function HeroFigure({ archetype, mood, scale, level, levelLabel, hungryText, bubbleShift = 0, celebration }: HeroFigureProps) {
   const w = 96 * scale;
   const h = 128 * scale;
   const rays = RAYS[scale];
   const bubble = BUBBLE[scale];
+
+  if (celebration && level !== undefined) {
+    return (
+      <div className="relative" style={{ width: w, height: h }}>
+        <LevelUpArt celebration={celebration} level={level} scale={scale} />
+      </div>
+    );
+  }
 
   return (
     <div className="relative" style={{ width: w, height: h }}>
