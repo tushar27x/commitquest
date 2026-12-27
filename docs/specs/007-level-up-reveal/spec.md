@@ -1,6 +1,6 @@
 # 007 · Level-up celebration and gear reveal
 
-- **Status:** Draft
+- **Status:** Approved
 - **Branch:** `spec/007-level-up-reveal`
 - **Date:** 2026-12-27
 - **Issue:** [#92](https://github.com/tushar27x/commitquest/issues/92), tracked under [#80](https://github.com/tushar27x/commitquest/issues/80)

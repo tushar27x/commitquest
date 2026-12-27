@@ -4,8 +4,8 @@ One task per commit. Implement only after approval. Tick each box once its check
 
 ## T1 · Select gains and name earned items
 
-- [ ] Implement the pure event selection and unlock calculation, with tests first.
-- **Files** `web/lib/level-up.ts`, `web/lib/level-up.test.ts`, `web/lib/gear.ts`
+- [x] Implement the pure event selection and unlock calculation, with tests first.
+- **Files** `web/lib/level-up.ts`, `web/lib/level-up.test.ts` (reuses `web/lib/gear.ts`)
 - **Check** `cd web && npm test -- lib/level-up.test.ts lib/gear.test.ts`
 - **Covers** AC1–AC3 selection and gear cases.
 
