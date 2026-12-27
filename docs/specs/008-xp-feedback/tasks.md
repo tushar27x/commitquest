@@ -11,8 +11,8 @@ One task per commit. Implement only after approval. Tick each box once its check
 
 ## T2 · Show the bonus queue after the level-up
 
-- [ ] Place feedback in the game shell, link it to the Home celebration and verify replay, ordering, reduced motion and focus behaviour.
-- **Files** `web/components/game/GameShell.tsx`, `web/components/game/HeroFeedback.tsx`, `web/components/home/HomeView.tsx`, `web/lib/use-level-up.ts`, `e2e/specs/stubbed/xp-feedback.spec.ts`
+- [x] Place feedback in the game shell, link it to the Home celebration and verify replay, ordering, reduced motion and focus behaviour.
+- **Files** `web/components/game/GameShell.tsx`, `web/components/game/HeroFeedback.tsx`, `web/components/home/HomeView.tsx`, `web/lib/use-hero-feedback.ts`, `e2e/specs/stubbed/xp-feedback.spec.ts`
 - **Check** `cd e2e && npm run test:web -- --project=stubbed specs/stubbed/{xp-feedback,level-up}.spec.ts`
 - **Covers** AC2, AC3 and the toast portion of AC5.
 

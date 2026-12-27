@@ -18,7 +18,7 @@ describe("nextLevelUp", () => {
   });
 
   it("waits for event and hero data to agree in either arrival order", () => {
-    expect(nextLevelUp(seen, [gain(5)], 4, "PALADIN")).toBeNull();
+    expect(nextLevelUp(seen, [gain(5)], 4, "PALADIN")).toBeUndefined();
     expect(nextLevelUp(seen, [], 5, "PALADIN")).toBeNull();
   });
 

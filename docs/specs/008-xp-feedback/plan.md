@@ -14,7 +14,7 @@ Add an XP history section in `JournalScreen.tsx` with a native disclosure for av
 
 | Area | Change |
 |---|---|
-| Shared web logic | `web/lib/hero.ts`, new `web/lib/xp-feedback.ts`, `web/lib/use-level-up.ts`, and preferences query invalidation in `web/lib/queries.ts`. |
+| Shared web logic | `web/lib/hero.ts`, new `web/lib/xp-feedback.ts`, `web/lib/use-hero-feedback.ts`, and preferences query invalidation in `web/lib/queries.ts`. |
 | Signed-in UI | `web/components/game/GameShell.tsx`, new `HeroFeedback.tsx` provider and toast, and `web/components/home/HomeView.tsx` consumption. |
 | Journal and Settings | `web/components/journal/JournalScreen.tsx`, new `XpHistory.tsx` panel, and `web/components/settings/Settings.tsx`. |
 | Backend, schema, API contract, fixtures and CI | No changes proposed. Override the existing responses in browser tests to exercise timing and award variants. |
