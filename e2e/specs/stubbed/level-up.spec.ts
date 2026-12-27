@@ -55,6 +55,12 @@ test("records history, shows an unseen weapon reveal on return and does not repl
   await page.reload();
   await expect(announcement(page)).toContainText("LEVEL UP! · LV 5");
   await expect(announcement(page)).toContainText("NEW: Iron sword");
+  const effects = page.locator('[data-level-up-effects="PALADIN"]');
+  await expect(effects).toBeVisible();
+  await expect.poll(() => effects.evaluate((canvas: HTMLCanvasElement) =>
+    canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data
+      .some((value, index) => index % 4 === 3 && value > 0),
+  )).toBe(true);
   await page.reload();
   await expect.poll(() => readCursor(page)).toMatchObject({ peak: 5, latest: { level: 5 } });
   await expect(announcement(page)).toBeEmpty();
@@ -96,4 +102,23 @@ test("accounts in the same browser keep separate baselines", async ({ page }) =>
   await expect(announcement(page)).toBeEmpty();
   await login(page, first);
   await expect(announcement(page)).toContainText("LEVEL UP! · LV 5");
+});
+
+test("reduced motion keeps the item announcement static and leaves focus alone", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const story = await setup(page);
+  await login(page);
+  await expect.poll(() => readCursor(page)).toMatchObject({ peak: 4 });
+
+  story.setStory(5, 5, [gain(5)]);
+  let releaseHero!: () => void;
+  story.delayHero(new Promise<void>((resolve) => { releaseHero = resolve; }));
+  await page.reload();
+  const journal = page.getByRole("link", { name: "JOURNAL", exact: true }).filter({ visible: true });
+  await journal.focus();
+  releaseHero();
+  await expect(announcement(page)).toContainText("LEVEL UP! · LV 5");
+  await expect(announcement(page)).toContainText("NEW: Iron sword");
+  await expect(page.locator("[data-level-up-effects], .level-up-hop")).toHaveCount(0);
+  await expect(journal).toBeFocused();
 });

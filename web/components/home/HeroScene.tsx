@@ -41,7 +41,7 @@ export function HeroScene({ hero, events, celebration, className = "" }: {
   const mood = hero.mood === "LEVEL_UP"
     ? hero.lives === hero.max_lives ? "HAPPY" : hero.lives === 2 ? "OKAY" : "WEAK"
     : hero.mood;
-  const figure = { archetype: cls, mood, level: hero.peak_level, levelLabel } as const;
+  const figure = { archetype: cls, mood, level: hero.peak_level, levelLabel, celebration } as const;
 
   return (
     <section aria-label="Your hero" className={`relative h-[292px] min-w-0 overflow-hidden bg-[#1a1636] md:h-[520px] md:shadow-px-drop ${className}`}>

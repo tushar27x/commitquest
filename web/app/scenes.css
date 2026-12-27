@@ -60,3 +60,17 @@
 @media (max-width: 767px) {
   .sc2, .sc2 .p, .sc2 .dr i, .sc2 .pl { image-rendering: auto; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .level-up-hop {
+    animation: level-up-hop 900ms ease-out both;
+  }
+}
+
+@keyframes level-up-hop {
+  0%, 100% { transform: translateY(0); }
+  12% { transform: translateY(3%); }
+  43% { transform: translateY(-12%); }
+  67% { transform: translateY(0); }
+  78% { transform: translateY(-2%); }
+}

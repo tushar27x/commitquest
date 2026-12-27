@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Hero, HeroEvent } from "./api/types";
 import { sessionAccountId, subscribeToken } from "./auth";
-import { nextLevelUp, type LevelUpCelebration, type LevelUpHistory } from "./level-up";
+import { celebrationDuration, nextLevelUp, type LevelUpCelebration, type LevelUpHistory } from "./level-up";
 
 const histories = new Map<string, LevelUpHistory>();
 
@@ -32,10 +32,6 @@ function saveHistory(key: string, history: LevelUpHistory) {
   } catch {
     histories.set(key, history);
   }
-}
-
-export function celebrationDuration(celebration: LevelUpCelebration): number {
-  return celebration.items.length ? 2700 : 1800;
 }
 
 export function useLevelUp(hero: Hero | undefined, events: readonly HeroEvent[] | undefined, ready: boolean) {

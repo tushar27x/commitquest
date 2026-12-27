@@ -18,6 +18,10 @@ export interface LevelUpCelebration {
   archetype: Archetype;
 }
 
+export function celebrationDuration(celebration: LevelUpCelebration): number {
+  return celebration.items.length ? 2700 : 1800;
+}
+
 function compare(a: Gain, b: Gain): number {
   return a.date.localeCompare(b.date) || a.level - b.level;
 }

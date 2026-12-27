@@ -18,7 +18,7 @@ One task per commit. Implement only after approval. Tick each box once its check
 
 ## T3 · Draw the celebration and reduced-motion variant
 
-- [ ] Add the shared sequence, gear swap and slot sparkle. Add all eight class signatures and verify the static announcement with reduced motion.
+- [x] Add the shared sequence, gear swap and slot sparkle. Add all eight class signatures and verify the static announcement with reduced motion.
 - **Files** `web/components/home/LevelUpMoment.tsx`, `HeroFigure.tsx`, `web/lib/hero-canvas/level-up-fx.ts`, `web/app/scenes.css`, `e2e/specs/stubbed/level-up.spec.ts`
 - **Check** `cd web && npm test -- lib/hero-canvas`. Run the stubbed level-up test and capture the 375 px and 1280 px views.
 - **Covers** AC4–AC5.
