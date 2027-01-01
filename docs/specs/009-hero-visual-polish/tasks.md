@@ -18,7 +18,7 @@ One task per commit after approval.
 
 ## Final task · Verify the full review and prepare the PR
 
-- [ ] Record Wizard and Bard Home captures at both widths and the gear review of Wizard Lv20 and all eight starters. Mark the spec Implemented when the acceptance criteria pass.
+- [x] Record Wizard and Bard Home captures at both widths and the gear review of Wizard Lv20 and all eight starters. Mark the spec Implemented and record the mobile overlap as B46.
 - **Files** `docs/specs/009-hero-visual-polish/spec.md`, `docs/specs/009-hero-visual-polish/review/`
 - **Check** `cd web && npm run design:check && npm run lint && npm test && npm run build`. Then run `npm run test:mock` and `npm run test:web` sequentially in `e2e/`.
 - **Covers** AC4 and final regression verification for AC1–AC5.

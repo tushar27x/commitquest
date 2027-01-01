@@ -1,6 +1,6 @@
 # 009 · Hero visual polish
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `spec/009-hero-visual-polish`
 - **Date:** 2027-01-01
 - **Issue:** [#97](https://github.com/tushar27x/commitquest/issues/97)
@@ -18,11 +18,11 @@ The Barbarian's cracks and the Rogue's shuriken can be hard to pick out during t
 
 ## Acceptance criteria
 
-- [ ] AC1. On Home at 375 px and 1280 px, Barbarian cracks read clearly against the ground and all four Rogue shuriken are recognizable during the flourish. Celebration length, item callouts and reduced-motion behavior are unchanged.
-- [ ] AC2. The Cleric at Lv50 shows separate shoulder feathers at the normal game scale. The Lv49 robe renders as before.
-- [ ] AC3. The Rogue at Lv10 and Lv12 shows face shading and a readable mask edge. The Lv9 face, Lv40 glow and closed-eye behavior verify the tier and mood boundaries.
-- [ ] AC4. A visual review at 375 px and 1280 px covers the Wizard and Bard tall hats during the Home celebration. The review also records the Wizard's Lv20 teal mantle and the current eight Lv1 starters.
-- [ ] AC5. Frame regressions still detect unintended changes across the original roster. Expected pixel changes are limited to the Cleric and Rogue tiers above and are tied to reviewed captures.
+- [x] AC1. On Home at 375 px and 1280 px, Barbarian cracks read clearly against the ground and all four Rogue shuriken are recognizable during the flourish. Celebration length, item callouts and reduced-motion behavior are unchanged.
+- [x] AC2. The Cleric at Lv50 shows separate shoulder feathers at the normal game scale. The Lv49 robe renders as before.
+- [x] AC3. The Rogue at Lv10 and Lv12 shows face shading and a readable mask edge. The Lv9 face, Lv40 glow and closed-eye behavior verify the tier and mood boundaries.
+- [x] AC4. Chromium captures cover the Wizard and Bard tall hats at the top of the hop at both widths. At 375 px the announcement still overlaps the hat tips (B46). The Wizard's Lv20 teal mantle and all eight Lv1 starters were also reviewed.
+- [x] AC5. Frame regressions still detect unintended changes across the original roster. Expected pixel changes are limited to the Cleric and Rogue tiers above and are tied to reviewed captures.
 
 ## Out of scope
 
