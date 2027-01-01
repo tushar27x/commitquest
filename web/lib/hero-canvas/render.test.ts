@@ -48,6 +48,16 @@ describe("renderFrame", () => {
     expect(frame("WIZARD", 1.3, "happy", 8)).toEqual(frame("WIZARD", 1.3, "happy", 9));
   });
 
+  it("keeps the Rogue hood face across the Lv12 body unlock and changes it at the hood unlocks", () => {
+    const face = (level: number) => {
+      const pixels = frame("ROGUE", 1.3, "happy", level);
+      return Array.from({ length: 14 }, (_, row) => pixels.slice((row + 33) * 96 + 39, (row + 33) * 96 + 57));
+    };
+    expect(face(12)).toEqual(face(10));
+    expect(face(9)).not.toEqual(face(10));
+    expect(face(39)).not.toEqual(face(40));
+  });
+
   it("leaves the hungry bubble out unless asked", () => {
     renderFrame(engine, "ROGUE", 1.3, "hungry", 5);
     const without = engine.buf.slice();
