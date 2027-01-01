@@ -4,7 +4,7 @@ One task per commit after approval.
 
 ## T1 · Clarify the Barbarian and Rogue flourishes
 
-- [ ] Adjust the two effects and capture the comparison at 375 px and 1280 px.
+- [x] Adjust the two effects and capture the comparison at 375 px and 1280 px.
 - **Files** `web/lib/hero-canvas/level-up-fx.ts`, `docs/specs/009-hero-visual-polish/review/`
 - **Check** `cd e2e && npm run test:web -- --project=stubbed specs/stubbed/level-up.spec.ts`, plus the two class captures at both widths.
 - **Covers** AC1.

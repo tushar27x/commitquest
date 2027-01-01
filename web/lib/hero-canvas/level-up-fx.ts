@@ -45,15 +45,18 @@ const flourishes: Record<LevelUpCelebration["archetype"], Flourish> = {
     }
   },
   BARBARIAN: (ctx, time, progress, accent) => {
-    ctx.lineWidth = 2;
     for (let i = 0; i < 7; i++) {
       const x = (i - 3) * 19 * progress;
-      ctx.strokeStyle = i % 2 ? "#e84f38" : accent;
       ctx.beginPath();
       ctx.moveTo(CENTER, GROUND);
       ctx.lineTo(CENTER + x * 0.35, GROUND + 7);
       ctx.lineTo(CENTER + x * 0.55, GROUND + 4);
       ctx.lineTo(CENTER + x, GROUND + 12 + i % 3 * 3);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = i % 2 ? "#ff6949" : accent;
+      ctx.stroke();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#ffd08c";
       ctx.stroke();
     }
     for (let i = 0; i < 18; i++) {
@@ -136,16 +139,31 @@ const flourishes: Record<LevelUpCelebration["archetype"], Flourish> = {
       ellipse(ctx, CENTER + (i - 2) * 14 * progress, GROUND - 2 - i % 2 * 5, 8 + 8 * progress, 4 + 3 * progress);
       ctx.fill();
     }
-    ctx.globalAlpha = opacity;
+    ctx.globalAlpha = Math.min(1, opacity * 1.5);
     for (let i = 0; i < 4; i++) {
       const angle = (i + 0.5) * Math.PI / 2 + Math.PI;
       ctx.save();
       ctx.translate(CENTER + Math.cos(angle) * (12 + 48 * progress), 93 + Math.sin(angle) * (6 + 29 * progress));
       ctx.rotate(Math.floor(time * 12) % 2 * Math.PI / 4);
-      cross(ctx, 0, 0, 5, 2, accent);
-      dot(ctx, 0, 0, WHITE);
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(2, -2);
+      ctx.lineTo(8, 0);
+      ctx.lineTo(2, 2);
+      ctx.lineTo(0, 8);
+      ctx.lineTo(-2, 2);
+      ctx.lineTo(-8, 0);
+      ctx.lineTo(-2, -2);
+      ctx.closePath();
+      ctx.strokeStyle = "#211a29";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fill();
+      cross(ctx, 0, 0, 3, 1, WHITE);
       ctx.restore();
     }
+    ctx.globalAlpha = opacity;
   },
 };
 
