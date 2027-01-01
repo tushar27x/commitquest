@@ -10,6 +10,7 @@ import { InfoNote } from "@/components/ui/InfoNote";
 import type { Insights } from "@/lib/api/types";
 import { calendarDays, longDate, repoBars, shortDate, type CalendarDay } from "@/lib/journal";
 import { useHero, useInsights } from "@/lib/queries";
+import { XpHistory } from "./XpHistory";
 
 const TABS = [
   { id: "stats", label: "STATS" },
@@ -131,6 +132,7 @@ function StatsPanel({ insights, timeZone, onReadMore }: { insights: Insights; ti
         <CalendarCard days={calendarDays(insights, timeZone)} />
         <TopReposCard insights={insights} />
       </div>
+      <XpHistory />
       <Parchment title="YEAR IN REVIEW" titleId="year-teaser-title">
         <p className="line-clamp-2 leading-[1.05] md:text-[22px]">{insights.year_in_review}</p>
         <button

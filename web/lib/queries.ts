@@ -151,13 +151,12 @@ export function useSavePreferences() {
 export function afterPreferencesSaved(queryClient: QueryClient, saved: Preferences): void {
   const before = queryClient.getQueryData<Preferences>(queryKeys.preferences);
   queryClient.setQueryData(queryKeys.preferences, saved);
-  // B11: an effective private-access flip resynced the insights inside the PUT, so everything derived
-  // from them (insights, hero, journal events) is new.
+  // An effective private-access flip also updates the insights inside the PUT.
   if (before && before.include_private !== saved.include_private && saved.private_access === "granted") {
     void queryClient.invalidateQueries({ queryKey: queryKeys.insights, exact: true });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.hero });
   }
-  void queryClient.invalidateQueries({ queryKey: queryKeys.hero, exact: true });
+  // A successful save can pay any outstanding settings award before it returns.
+  void queryClient.invalidateQueries({ queryKey: queryKeys.hero });
   void queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
   void queryClient.invalidateQueries({ queryKey: queryKeys.rank, exact: true });
 }

@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/use-session";
 import { GameStateProvider, useGameState } from "./GameState";
+import { HeroFeedback } from "./HeroFeedback";
 import { SavingOverlay } from "./SavingOverlay";
 import { SessionEndedDialog } from "./SessionEndedDialog";
 import { TabBar } from "./TabBar";
@@ -35,14 +36,16 @@ function Guarded({ session, children }: { session: boolean; children: ReactNode 
   if (!allowed) return null;
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <TopNav />
-      <main id="main" className="flex flex-1 flex-col pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">
-        {children}
-      </main>
-      <TabBar />
-      {saving && <SavingOverlay />}
-      {sessionEnded && <SessionEndedDialog />}
-    </div>
+    <HeroFeedback canPresent={session && !saving && !sessionEnded}>
+      <div className="flex min-h-dvh flex-col">
+        <TopNav />
+        <main id="main" className="flex flex-1 flex-col pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">
+          {children}
+        </main>
+        <TabBar />
+        {saving && <SavingOverlay />}
+        {sessionEnded && <SessionEndedDialog />}
+      </div>
+    </HeroFeedback>
   );
 }

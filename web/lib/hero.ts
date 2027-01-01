@@ -3,6 +3,7 @@
 
 import type { Hero, HeroEvent, HeroEvents, LocalDate, WeekStatus, Weekday } from "./api/types";
 import { WEEKDAYS } from "./api/types";
+import { bonusReason } from "./xp-feedback";
 
 const DAY_MS = 86_400_000;
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -139,23 +140,6 @@ export function dayLabel(date: LocalDate, today: LocalDate): string {
 
 const num = (value: unknown): number | null => (typeof value === "number" ? value : null);
 
-/** What each bonus was for (the Journal line); an award this build doesn't know shows the XP alone. */
-const BONUS_WHAT: Record<string, string> = {
-  ARENA_ON: "you joined the Arena",
-  ALERTS_ON: "email alerts are on",
-  CLASS_CONFIRMED: "you chose your class",
-  REST_DAYS_SET: "you set your rest days",
-  FIRST_MERGED_PR: "your first merged pull request",
-  FIRST_REVIEW: "your first review",
-  WEEKLY: "a steady week",
-  MONTHLY: "a steady month",
-  STREAK_7: "a 7 day streak",
-  STREAK_14: "a 14 day streak",
-  STREAK_30: "a 30 day streak",
-  STREAK_60: "a 60 day streak",
-  STREAK_100: "a 100 day streak",
-};
-
 function eventText(event: HeroEvent): { text: string; tone: LogTone } {
   const d = event.details;
   switch (event.type) {
@@ -173,7 +157,7 @@ function eventText(event: HeroEvent): { text: string; tone: LogTone } {
       return { text: "Rest day. Nothing lost.", tone: "muted" };
     case "XP_BONUS": {
       const xp = num(d.xp);
-      const what = typeof d.type === "string" ? BONUS_WHAT[d.type] : undefined;
+      const what = typeof d.type === "string" ? bonusReason(d.type) : undefined;
       return { text: `${xp === null ? "Bonus XP" : `+${xp} XP`}${what ? `: ${what}` : ""}.`, tone: "gold" };
     }
     case "CLASS_CHANGED": {

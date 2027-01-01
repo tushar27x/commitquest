@@ -173,7 +173,7 @@ test.describe("a successful effective flip", () => {
     await expect.poll(() => reads(log).hero()).toBeGreaterThan(before.hero);
   });
 
-  test("a stored wish (true/none) is not an effective change: insights and events are not refetched", async ({ page }) => {
+  test("a stored wish (true/none) refreshes XP awards and keeps the cached insights", async ({ page }) => {
     const none: Preferences = { ...fixtures.preferences, include_private: false, private_access: "none" };
     const log = await stubApi(page, {
       [`GET ${PREFS}`]: { body: none },
@@ -191,8 +191,8 @@ test.describe("a successful effective flip", () => {
     await expect(page.getByRole("link", { name: "AUTHORIZE ON GITHUB" })).toBeVisible();
     await nav(page, "JOURNAL");
     await expect(page.getByRole("heading", { name: "YEAR IN REVIEW" })).toBeVisible();
-    await page.waitForTimeout(500);
-    expect({ insights: reads(log).insights(), events: reads(log).events() }).toEqual(before);
+    await expect.poll(() => reads(log).events()).toBe(before.events + 1);
+    expect(reads(log).insights()).toBe(before.insights);
   });
 });
 

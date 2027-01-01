@@ -1,18 +1,16 @@
 "use client";
 
 import { NextItem } from "@/components/hero/NextItem";
-import { useLevelUp } from "@/lib/use-level-up";
+import { useHomeCelebration } from "@/components/game/HeroFeedback";
 import { useHero, useHeroEvents } from "@/lib/queries";
 import { HeroScene } from "./HeroScene";
 import { LevelPanel, RecentCard, TodayCard, WeekCard } from "./HomeCards";
 
 /** Home (the pet). Screen only renders it once the hero has loaded. */
 export function HomeView() {
-  const heroQuery = useHero();
-  const hero = heroQuery.data;
-  const events = useHeroEvents(30);
-  const ready = heroQuery.isSuccess && events.isSuccess && !heroQuery.isFetching && !events.isFetching;
-  const celebration = useLevelUp(hero, events.data?.events, ready);
+  const hero = useHero().data;
+  const events = useHeroEvents();
+  const celebration = useHomeCelebration();
   if (!hero) return null;
 
   // One column from md up (Screen narrow: 760 px, the scene's ×2 width): the scene, then the
