@@ -11,7 +11,7 @@ One task per commit after approval.
 
 ## T2 · Refine Cleric shoulders and the mid-tier Rogue face
 
-- [ ] Change the two tier-specific drawings and verify the render boundaries and expected frame changes.
+- [x] Change the two tier-specific drawings and verify the render boundaries and expected frame changes.
 - **Files** `web/lib/hero-canvas/classes/cleric.ts`, `web/lib/hero-canvas/classes/rogue.ts`, `web/lib/hero-canvas/render.test.ts`, `web/lib/hero-canvas/parity.test.ts`, `web/lib/hero-canvas/polished-golden.json`, `docs/specs/009-hero-visual-polish/review/`
 - **Check** `cd web && npm test -- lib/hero-canvas/render.test.ts lib/hero-canvas/parity.test.ts`, plus the Cleric, Rogue and closed-eye captures.
 - **Covers** AC2, AC3 and AC5.

@@ -68,10 +68,20 @@ export function drawRogue(e: Engine, r: Rig) {
     shape(ell(hx, 15.6 + hy, 8.2, 8.6), NIGHT, { k: 1, rim: P('#6a8a72') });
     if (HD === 2) {
       const face = ell(hx, 18.4 + hy, 5.0, 5.6);
-      flatShape(face, SKIN[1]); flatShape(and(face, rect(0, 0, 99, 17 + hy)), NIGHT[1]);
-      const yy = 19.4 + hy;
-      [-1, 1].forEach(sg => { flatShape(ell(hx + sg * 2.4, yy, 0.9, ec ? 0.9 : 0.25), EYE); });
-      flatShape(and(face, rect(0, 22.6 + hy, 99, 99)), NIGHT[1]);
+      shape(face, SKIN, { k: 0.8 });
+      paint(and(face, rect(0, 0, 99, 18.4 + hy)), NIGHT[1], 0.35);
+      flatShape(and(face, rect(0, 0, 99, 17.2 + hy)), NIGHT[1]);
+      const eyeY = 19.3 + hy;
+      for (const side of [-1, 1]) {
+        const inner = hx + side * 1.45;
+        const outer = hx + side * 3.3;
+        flatShape(cap(inner, eyeY, outer, eyeY - (ec ? 0.4 : 0), ec === 2 ? 0.64 : 0.3, 0.33), EYE);
+      }
+      const mask = and(face, poly([
+        [hx - 5.2, 20.9 + hy], [hx, 22 + hy], [hx + 5.2, 20.9 + hy],
+        [hx + 5.2, 24.6 + hy], [hx - 5.2, 24.6 + hy],
+      ]));
+      shape(mask, NIGHT, { k: 0.65 });
     } else {
       const face = ell(hx, 18.4 + hy, 5.0, 5.6);
       flatShape(face, P('#05070a'));

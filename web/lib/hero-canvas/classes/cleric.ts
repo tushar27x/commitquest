@@ -35,7 +35,21 @@ export function drawCleric(e: Engine, r: Rig) {
     shape(ell(hx, 29.4 + by, 1.1, 1.1), GOLD, { k: 0.3 });
   } else if (B === 1) shape(ell(hx, 27.2 + by, 7.4, 2.4), TEAL, { k: 0.8 });
   shape(rect(16, 38.2, 32, 40.2), B >= 1 ? TEAL : LEATHER, { k: 0.5 }); if (B >= 1) shape(ell(24, 39.2, 1.3, 1.3), GOLD, { k: 0.3 });
-  if (B === 3) { shape(rect(23.4 + bx, 40, 24.6 + bx, 56), GOLD, { k: 0.3 }); [-1, 1].forEach(sg => { shape(poly([[24 + sg * 8.6 + bx, 26 + by], [24 + sg * 12.4 + bx, 24 + by], [24 + sg * 11.4 + bx, 30 + by], [24 + sg * 8 + bx, 29.4 + by]]), WHITE, { k: 0.5 }); }); }
+  if (B === 3) {
+    shape(rect(23.4 + bx, 40, 24.6 + bx, 56), GOLD, { k: 0.3 });
+    for (const side of [-1, 1]) {
+      const shoulder = 24 + bx;
+      shape(poly([
+        [shoulder + side * 8, 27.5 + by], [shoulder + side * 9.2, 25.6 + by],
+        [shoulder + side * 13.3, 25.2 + by], [shoulder + side * 11.6, 27.5 + by],
+      ]), WHITE, { k: 0.55 });
+      shape(poly([
+        [shoulder + side * 8.1, 28.4 + by], [shoulder + side * 11.4, 28.2 + by],
+        [shoulder + side * 13, 28 + by], [shoulder + side * 11.4, 30.1 + by],
+        [shoulder + side * 8.5, 30.7 + by],
+      ]), WHITE, { k: 0.55 });
+    }
+  }
   if (K >= 1) { shape(or(cap(21 + bx, 28 + by, 24 + bx, 31.4 + by, 0.25, 0.25), cap(27 + bx, 28 + by, 24 + bx, 31.4 + by, 0.25, 0.25)), GOLD, { k: 0.3 }); shape(ell(24 + bx, 32.2 + by, 1.1, 1.1), GOLD, { k: 0.4 }); }
   const CF = B >= 1 ? TEAL : LEATHER;
   const S = [32 + cb + bx, 29.6 + by], E = [36 + bx, 35 + by * 0.6], H = [37.4 + bx, 40.4 + by * 0.25];
